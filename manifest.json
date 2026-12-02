@@ -1,0 +1,23 @@
+{
+  "name": "NC Hub — Profil & PPDB Sekolah",
+  "short_name": "NC Hub",
+  "description": "Profil sekolah, pendaftaran PPDB daring, cek status, dan dashboard pengelola.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B1220",
+  "theme_color": "#1E3A5F",
+  "lang": "id",
+  "orientation": "any",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Daftar PPDB", "url": "./index.html#/daftar" },
+    { "name": "Cek Status", "url": "./index.html#/cek" },
+    { "name": "Dashboard Pengelola", "url": "./admin.html" }
+  ]
+}

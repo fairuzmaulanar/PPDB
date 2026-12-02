@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Dashboard Pengelola — NC Hub</title>
+  <meta name="theme-color" content="#0B1220">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap">
+  <link rel="stylesheet" href="./css/base.css?v=1.0.0">
+  <link rel="stylesheet" href="./css/admin.css?v=1.0.0">
+  <script>(function () { try { var t = JSON.parse(localStorage.getItem('nc_tema_admin')); document.documentElement.setAttribute('data-theme', t || 'dark'); } catch (e) { } })();</script>
+</head>
+<body class="adm">
+  <a class="skip" href="#isi">Lewati ke konten</a>
+
+  <!-- LOGIN -->
+  <div class="login" id="vLogin" hidden>
+    <div class="login-brand">
+      <div class="logo-kotak" id="lgLogo"></div>
+      <h2>Ruang Kontrol PPDB</h2>
+      <p>Kelola profil sekolah, formulir pendaftaran, pendaftar, notifikasi, dan laporan dalam satu dashboard.</p>
+      <ul id="lgFitur"></ul>
+    </div>
+    <div class="login-kanan">
+      <div class="kartu login-kartu" id="lgKartu"></div>
+    </div>
+  </div>
+
+  <!-- APLIKASI -->
+  <div id="vApp" hidden>
+    <aside class="rail" aria-label="Navigasi utama">
+      <div class="logo-kotak" id="railLogo"></div>
+      <div class="rail-nama" id="railNama">NC HUB</div>
+      <nav id="railNav"></nav>
+      <div class="bawah" id="railBawah"></div>
+    </aside>
+    <div class="app-kanan">
+      <header class="top">
+        <div class="cari" id="cari">
+          <span id="cariIc"></span>
+          <input class="input" type="search" id="cariQ" placeholder="Cari pendaftar, token, email…" autocomplete="off" aria-label="Pencarian cepat" aria-controls="cariHasil">
+          <div class="kartu cari-hasil" id="cariHasil" hidden role="listbox"></div>
+        </div>
+        <span class="chip-ta" id="chipTa"><span class="dot"></span><span></span></span>
+        <div class="top-kanan">
+          <button class="btn btn-ghost btn-icon btn-sm" id="btnTemaA" aria-label="Ganti tema"></button>
+          <a class="btn btn-ghost btn-icon btn-sm" href="./index.html" target="_blank" rel="noopener" aria-label="Buka situs publik" id="btnSitus"></a>
+          <button class="akun" id="btnAkun" aria-haspopup="true" aria-expanded="false"><span class="teks"><b id="akNama">-</b><small id="akRole">-</small></span><span class="avatar" id="akAv"></span></button>
+        </div>
+        <div class="kartu menu-akun" id="menuAkun" hidden></div>
+      </header>
+      <main class="isi" id="isi" tabindex="-1"></main>
+    </div>
+    <nav class="bnav" id="bnav" aria-label="Navigasi bawah"></nav>
+  </div>
+
+  <script src="./js/config.js?v=1.0.0"></script>
+  <script src="./js/icons.js?v=1.0.0"></script>
+  <script src="./js/core.js?v=1.0.0"></script>
+  <script src="./js/admin.js?v=1.0.0"></script>
+</body>
+</html>

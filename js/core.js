@@ -1,0 +1,372 @@
+/* ==========================================================================
+   NC Hub — Inti frontend: lapisan API cepat (gas-instant-ux-pro + gas-scale-turbo),
+   SWR cache, UI helper (ikon, toast, dialog), tema, router, PWA, renderer formulir.
+   ========================================================================== */
+(function () {
+  'use strict';
+  const URL_API = (typeof GAS_URL !== 'undefined' ? String(GAS_URL) : '').trim();
+  const DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec/.test(URL_API);
+  const NC = window.NC = { demo: DEMO, versi: '1.0.0' };
+  const $ = NC.$ = (s, r) => (r || document).querySelector(s);
+  NC.$$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const ls = NC.ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* abaikan */ } }
+  };
+  const acak = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join(''); };
+  NC.acak = acak;
+  const cid = ls.get('nc_cid') || (ls.set('nc_cid', acak(16)), ls.get('nc_cid', acak(16)));
+
+  // ------------------------------------------------------------------------
+  //  API — fetch text/plain (tanpa preflight CORS), timeout, retry, dedupe, reqId
+  // ------------------------------------------------------------------------
+  class GalatAPI extends Error { constructor(m, kode) { super(m); this.kode = kode || 'ERROR'; } }
+  NC.GalatAPI = GalatAPI;
+  const BACA = /^(ping|public\.|auth\.config|admin\.boot|batch|konten\.all|periode\.list|form\.get|pendaftar\.list|berkas\.ambil|laporan\.excel|notif\.(cfg|template|log)$|pengaturan\.get|dummy\.ringkasan|pengguna\.list|audit\.list|darurat\.info|migrasi\.pindai|ppdb\.cek|notif\.proses)/;
+  const GET_OK = ['ping', 'public.boot', 'public.form', 'auth.config'];
+  const inflight = {};
+  let epoch = 0;
+  NC.token = null;
+  NC.onSesiHabis = null;
+  /** Mode demo: muat data & backend tiruan hanya bila GAS_URL belum diisi (tidak membebani produksi). */
+  let _demo;
+  NC.siapDemo = () => _demo || (_demo = ['js/demo-data.js', 'js/demo.js'].reduce((p, src) => p.then(() => new Promise((ok, gagal) => {
+    const s = document.createElement('script'); s.src = src + '?v=' + NC.versi; s.onload = ok; s.onerror = () => gagal(new GalatAPI('Gagal memuat mode demo.', 'JARINGAN')); document.head.appendChild(s);
+  })), Promise.resolve()));
+  NC.perf = [];
+
+  async function sekali(action, data, opt, reqId) {
+    const t0 = performance.now();
+    if (DEMO) {
+      await NC.siapDemo();
+      await new Promise(r => setTimeout(r, opt.lambat ? 600 : 90 + Math.random() * 120));
+      const res = await window.NCDemo.handle(action, data || {}, opt.token || NC.token, cid);
+      return catat(action, t0, res);
+    }
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), opt.timeout || (BACA.test(action) ? 25000 : 90000));
+    try {
+      let r;
+      if (GET_OK.includes(action) && !opt.post) {
+        r = await fetch(URL_API + '?action=' + encodeURIComponent(action), { redirect: 'follow', signal: ctl.signal });
+      } else {
+        r = await fetch(URL_API, { method: 'POST', redirect: 'follow', signal: ctl.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, data: data || {}, token: opt.token || NC.token || undefined, reqId, cid }) });
+      }
+      if (!r.ok) throw new GalatAPI('Server merespons ' + r.status, r.status >= 500 || r.status === 429 ? 'JARINGAN' : 'ERROR');
+      return catat(action, t0, await r.json());
+    } catch (e) {
+      if (e instanceof GalatAPI) throw e;
+      throw new GalatAPI(e.name === 'AbortError' ? 'Koneksi lambat — permintaan melewati batas waktu.' : 'Tidak dapat terhubung ke server. Periksa koneksi internet.', 'JARINGAN');
+    } finally { clearTimeout(to); }
+  }
+  function catat(action, t0, res) {
+    const total = Math.round(performance.now() - t0);
+    NC.perf.push({ action, total, server: res.ms || 0, net: total - (res.ms || 0) });
+    if (NC.perf.length > 60) NC.perf.shift();
+    if (!res.success) {
+      if (res.kode === 'SESI' && typeof NC.onSesiHabis === 'function') NC.onSesiHabis(res.message);
+      throw new GalatAPI(res.message || 'Terjadi kesalahan.', res.kode);
+    }
+    return res.data;
+  }
+  async function jalankan(action, data, opt) {
+    const baca = BACA.test(action);
+    const reqId = baca ? undefined : (opt.reqId || Date.now().toString(36) + acak(10));
+    const maks = baca ? (opt.retry != null ? opt.retry : 2) : 1;
+    for (let i = 0; ; i++) {
+      try { return await sekali(action, data, opt, reqId); } catch (e) {
+        if (e.kode !== 'JARINGAN' || i >= maks || !navigator.onLine && i >= 0 && !DEMO) throw e;
+        await new Promise(r => setTimeout(r, 600 * Math.pow(2, i))); // backoff; tulis aman karena reqId sama
+      }
+    }
+  }
+  /** NC.api(action, data, opt) → Promise<data>. Baca kembar menumpang promise yang sama. */
+  NC.api = function (action, data, opt) {
+    opt = opt || {};
+    if (!BACA.test(action)) { epoch++; return jalankan(action, data, opt); }
+    const k = epoch + '|' + action + '|' + JSON.stringify(data || {});
+    if (inflight[k]) return inflight[k];
+    const p = jalankan(action, data, opt);
+    inflight[k] = p;
+    p.then(() => delete inflight[k], () => delete inflight[k]);
+    return p;
+  };
+
+  // ------------------------------------------------------------------------
+  //  STORE — Stale-While-Revalidate + TTL kesegaran, namespace & versi skema
+  // ------------------------------------------------------------------------
+  const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33) ^ s.charCodeAt(i); return (h >>> 0).toString(36); };
+  NC.hash = hash;
+  NC.store = {
+    ns: 'pub', mem: {},
+    key(k) { return 'nc:v1:' + this.ns + ':' + k; },
+    get(k) { return this.mem[k] || (this.mem[k] = ls.get(this.key(k), null)); },
+    set(k, d, simpanLokal) { const s = JSON.stringify(d); const o = { t: Date.now(), h: hash(s), d }; this.mem[k] = o; if (simpanLokal !== false) ls.set(this.key(k), o); return o; },
+    patch(k, fn) { const c = this.get(k); if (c) { fn(c.d); this.set(k, c.d); } },
+    /** Tampilkan cache seketika, segarkan di latar bila basi. onData dipanggil hanya bila data berubah. */
+    async swr(k, fetcher, o) {
+      o = o || {};
+      const c = this.get(k);
+      if (c && o.onData) o.onData(c.d, { cache: true, umur: Date.now() - c.t });
+      if (c && !o.force && Date.now() - c.t < (o.ttl || 60000)) return c.d;
+      try {
+        const d = await fetcher();
+        const s = JSON.stringify(d);
+        if (!c || c.h !== hash(s)) { this.set(k, d, o.lokal); if (o.onData) o.onData(d, { cache: false }); }
+        else { c.t = Date.now(); if (o.lokal !== false) ls.set(this.key(k), c); }
+        return d;
+      } catch (e) { if (c) { if (o.onError) o.onError(e); return c.d; } throw e; }
+    },
+    bersih(prefix) { try { Object.keys(localStorage).forEach(x => { if (x.indexOf('nc:v1:' + (prefix || '')) === 0) localStorage.removeItem(x); }); } catch (e) { /* abaikan */ } this.mem = {}; }
+  };
+
+  // ------------------------------------------------------------------------
+  //  UI HELPER
+  // ------------------------------------------------------------------------
+  NC.ic = (n, c) => '<svg class="ic ' + (c || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ((window.NC_ICONS || {})[n] || '') + '</svg>';
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  NC.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ESC[c]);
+  NC.paragraf = s => NC.esc(s).split(/\n{2,}/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
+  NC.debounce = (fn, ms) => { let t; return function () { clearTimeout(t); const a = arguments; t = setTimeout(() => fn.apply(this, a), ms || 250); }; };
+  NC.thumb = (id, w) => !id ? '' : /^(https?:|data:|blob:)/.test(id) ? id : 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (w || 800);
+  NC.img = (id, alt, w, cls) => id ? '<img src="' + NC.esc(NC.thumb(id, w)) + '" alt="' + NC.esc(alt || '') + '" loading="lazy" decoding="async" class="' + (cls || '') + '" onerror="this.classList.add(\'lazy-err\')">' : '';
+  const fmtRp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+  NC.rp = n => fmtRp.format(Number(n) || 0);
+  NC.angka = n => new Intl.NumberFormat('id-ID').format(Number(n) || 0);
+  NC.tgl = (s, o) => { const d = new Date(s); return isNaN(d) ? (s || '-') : d.toLocaleDateString('id-ID', o || { day: 'numeric', month: 'short', year: 'numeric' }); };
+  NC.tglJam = s => { const d = new Date(s); return isNaN(d) ? '-' : d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); };
+  NC.relatif = s => {
+    const d = new Date(s), m = (Date.now() - d) / 60000;
+    if (isNaN(d)) return '-';
+    if (m < 1) return 'baru saja'; if (m < 60) return Math.floor(m) + ' menit lalu'; if (m < 1440) return Math.floor(m / 60) + ' jam lalu';
+    if (m < 2880) return 'kemarin'; if (m < 10080) return Math.floor(m / 1440) + ' hari lalu';
+    return NC.tgl(s);
+  };
+  NC.tglKey = d => { const x = new Date(d); return isNaN(x) ? '' : x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  NC.inisial = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+  NC.waLink = (no, teks) => { let s = String(no || '').replace(/\D/g, ''); if (s[0] === '0') s = '62' + s.slice(1); return 'https://wa.me/' + s + (teks ? '?text=' + encodeURIComponent(teks) : ''); };
+
+  let toastBox;
+  NC.toast = function (tipe, judul, pesan, ms) {
+    if (!toastBox) { toastBox = document.createElement('div'); toastBox.className = 'toasts'; toastBox.setAttribute('role', 'status'); toastBox.setAttribute('aria-live', 'polite'); document.body.appendChild(toastBox); }
+    const ikon = { ok: 'circle-check', err: 'circle-x', warn: 'triangle-alert', info: 'info' }[tipe] || 'info';
+    const el = document.createElement('div');
+    el.className = 'toast ' + tipe;
+    el.innerHTML = NC.ic(ikon) + '<div class="grow"><b>' + NC.esc(judul) + '</b>' + (pesan ? '<span>' + NC.esc(pesan) + '</span>' : '') + '</div><button class="btn btn-ghost btn-icon btn-sm" aria-label="Tutup">' + NC.ic('x') + '</button>';
+    el.querySelector('button').onclick = () => el.remove();
+    toastBox.appendChild(el);
+    setTimeout(() => el.remove(), ms || (tipe === 'err' ? 6500 : 3800));
+  };
+  NC.galat = e => NC.toast(e && e.kode === 'JARINGAN' ? 'warn' : 'err', e && e.kode === 'JARINGAN' ? 'Koneksi bermasalah' : 'Gagal', e && e.message ? e.message : String(e));
+
+  /** Dialog modal/drawer berbasis <dialog> (top layer, fokus terkunci, Esc menutup). */
+  NC.dialog = function (o) {
+    const d = document.createElement('dialog');
+    d.className = 'dlg ' + (o.cls || '');
+    d.setAttribute('aria-labelledby', 'dlgT');
+    d.innerHTML = '<div class="dlg-box"><div class="dlg-h">' + (o.ikon ? '<span class="pill p-gold" style="padding:6px">' + NC.ic(o.ikon) + '</span>' : '') + '<h2 id="dlgT">' + NC.esc(o.judul || '') + '</h2><button class="btn btn-ghost btn-icon btn-sm" data-tutup aria-label="Tutup">' + NC.ic('x') + '</button></div><div class="dlg-b">' + (o.isi || '') + '</div>' + (o.kaki ? '<div class="dlg-f">' + o.kaki + '</div>' : '') + '</div>';
+    document.body.appendChild(d);
+    const tutup = () => { if (!d.open) return; d.close(); };
+    d.addEventListener('close', () => { setTimeout(() => d.remove(), 260); if (o.onClose) o.onClose(); });
+    d.addEventListener('click', e => { if (e.target === d && !o.wajib) tutup(); if (e.target.closest('[data-tutup]')) tutup(); });
+    d.showModal();
+    if (o.onOpen) o.onOpen(d);
+    return { el: d, tutup, $: s => d.querySelector(s) };
+  };
+  NC.konfirmasi = o => new Promise(res => {
+    let ok = false;
+    const dl = NC.dialog({ judul: o.judul || 'Konfirmasi', ikon: o.bahaya ? 'triangle-alert' : 'circle-help', isi: '<p class="mb0">' + (o.html || NC.esc(o.pesan || '')) + '</p>', kaki: '<button class="btn btn-ghost" data-tutup>Batal</button><button class="btn ' + (o.bahaya ? 'btn-danger' : 'btn-gold') + '" data-ok>' + NC.esc(o.ok || 'Ya, lanjutkan') + '</button>', onClose: () => res(ok) });
+    dl.$('[data-ok]').onclick = () => { ok = true; dl.tutup(); };
+  });
+
+  /** Tombol sibuk (cegah klik ganda) */
+  NC.sibuk = async function (btn, fn) {
+    if (!btn || btn.disabled) return;
+    const html = btn.innerHTML;
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    btn.innerHTML = NC.ic('loader-circle', 'spin') + '<span>' + (btn.dataset.sibuk || 'Memproses…') + '</span>';
+    try { return await fn(); } finally { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.innerHTML = html; }
+  };
+
+  // ------------------------------------------------------------------------
+  //  BERKAS: kompres gambar di klien, base64, unduh
+  // ------------------------------------------------------------------------
+  NC.bacaB64 = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(new Error('Gagal membaca berkas')); r.readAsDataURL(file); });
+  NC.kompres = async function (file, maxW, q, pertahankanPng) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return { b64: await NC.bacaB64(file), mime: file.type, nama: file.name, ukuran: file.size };
+    try {
+      const bmp = await createImageBitmap(file);
+      const skala = Math.min(1, (maxW || 1600) / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * skala); c.height = Math.round(bmp.height * skala);
+      const x = c.getContext('2d');
+      const png = pertahankanPng && file.type === 'image/png';
+      if (!png) { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
+      x.drawImage(bmp, 0, 0, c.width, c.height);
+      const mime = png ? 'image/png' : 'image/jpeg';
+      const url = c.toDataURL(mime, q || 0.82);
+      const b64 = url.split(',')[1];
+      const hasil = { b64, mime, nama: file.name.replace(/\.\w+$/, '') + (png ? '.png' : '.jpg'), ukuran: Math.round(b64.length * 0.75), dataUrl: url };
+      return hasil.ukuran < file.size || skala < 1 ? hasil : { b64: await NC.bacaB64(file), mime: file.type, nama: file.name, ukuran: file.size };
+    } catch (e) { return { b64: await NC.bacaB64(file), mime: file.type, nama: file.name, ukuran: file.size }; }
+  };
+  NC.unduhB64 = function (b64, mime, nama) {
+    const bin = atob(b64), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u], { type: mime }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: nama });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+  NC.ukuran = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+
+  // ------------------------------------------------------------------------
+  //  TEMA terang/gelap (tersimpan, ikut preferensi perangkat saat pertama)
+  // ------------------------------------------------------------------------
+  NC.tema = {
+    kunci: 'nc_tema',
+    init(bawaan, kunci) {
+      if (kunci) this.kunci = kunci;
+      const simpan = ls.get(this.kunci, null);
+      let t = simpan;
+      if (!t) t = bawaan === 'gelap' ? 'dark' : bawaan === 'terang' ? 'light' : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      this.pasang(t);
+    },
+    pasang(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.content = t === 'dark' ? '#0B1220' : '#1E3A5F';
+      document.dispatchEvent(new CustomEvent('nc-tema', { detail: t }));
+    },
+    sekarang() { return document.documentElement.getAttribute('data-theme') || 'light'; },
+    ganti() { const t = this.sekarang() === 'dark' ? 'light' : 'dark'; ls.set(this.kunci, t); this.pasang(t); return t; }
+  };
+
+  // ------------------------------------------------------------------------
+  //  ROUTER hash (#/a/b?x=1) + View Transitions bila tersedia
+  // ------------------------------------------------------------------------
+  NC.rute = function () {
+    const h = location.hash.replace(/^#\/?/, '');
+    const [p, q] = h.split('?');
+    const query = {};
+    (q || '').split('&').filter(Boolean).forEach(x => { const [a, b] = x.split('='); query[decodeURIComponent(a)] = decodeURIComponent(b || ''); });
+    return { path: (p || '').split('/').filter(Boolean).map(decodeURIComponent), q: query };
+  };
+  NC.transisi = fn => (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) ? document.startViewTransition(fn) : fn();
+
+  // ------------------------------------------------------------------------
+  //  PWA & status jaringan
+  // ------------------------------------------------------------------------
+  NC.pasangPWA = function () {
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* abaikan */ }));
+    }
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); NC.promptPasang = e; document.dispatchEvent(new Event('nc-bisa-pasang')); });
+    const bar = () => {
+      let b = document.querySelector('.offline-bar');
+      if (navigator.onLine) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('div'); b.className = 'offline-bar'; b.setAttribute('role', 'status'); b.textContent = 'Anda sedang offline — menampilkan data tersimpan.'; document.body.appendChild(b); }
+    };
+    window.addEventListener('online', bar); window.addEventListener('offline', bar);
+  };
+  NC.pasangAplikasi = async function () {
+    if (!NC.promptPasang) return;
+    NC.promptPasang.prompt();
+    await NC.promptPasang.userChoice;
+    NC.promptPasang = null;
+    document.dispatchEvent(new Event('nc-bisa-pasang'));
+  };
+
+  // ------------------------------------------------------------------------
+  //  RENDERER FORMULIR DINAMIS (dipakai form publik & pratinjau Form Builder)
+  // ------------------------------------------------------------------------
+  const ACC = { image: 'image/jpeg,image/png,image/webp', pdf: 'application/pdf' };
+  NC.form = {
+    bagian(fields) { const b = []; fields.forEach(f => { const n = f.bagian || 'Data Pendaftar'; let x = b.find(y => y.nama === n); if (!x) b.push(x = { nama: n, fields: [] }); x.fields.push(f); }); return b; },
+    field(f, nilai, idp) {
+      const id = (idp || 'f') + '_' + f.kunci, req = f.wajib ? ' required' : '', v = nilai == null ? '' : nilai, e = NC.esc;
+      const val = f.validasi || {};
+      const ph = f.placeholder ? ' placeholder="' + e(f.placeholder) + '"' : '';
+      const lbl = '<label for="' + id + '">' + e(f.label) + (f.wajib ? '<span class="req" aria-hidden="true">*</span>' : '') + '</label>';
+      const help = f.bantuan ? '<div class="help" id="' + id + '_h">' + e(f.bantuan) + '</div>' : '';
+      const err = '<div class="err-msg" id="' + id + '_e">' + NC.ic('circle-alert', 'ic-sm') + '<span></span></div>';
+      const desc = ' aria-describedby="' + (f.bantuan ? id + '_h' : '') + '" aria-invalid="false" data-error="' + id + '_e"';
+      const mm = (val.min ? ' minlength="' + Number(val.min) + '"' : '') + (val.max ? ' maxlength="' + Number(val.max) + '"' : '');
+      let inp = '';
+      switch (f.tipe) {
+        case 'paragraf': inp = '<textarea class="textarea" id="' + id + '" name="' + f.kunci + '"' + req + ph + mm + desc + '>' + e(v) + '</textarea>'; break;
+        case 'tanggal': inp = '<input class="input" type="date" id="' + id + '" name="' + f.kunci + '" value="' + e(v) + '"' + req + desc + '>'; break;
+        case 'dropdown': inp = '<select class="select" id="' + id + '" name="' + f.kunci + '"' + req + desc + '><option value="">— Pilih —</option>' + f.opsi.map(o => '<option' + (o === v ? ' selected' : '') + '>' + e(o) + '</option>').join('') + '</select>'; break;
+        case 'radio':
+          return '<fieldset class="field" data-k="' + f.kunci + '" style="border:0;padding:0;margin:0 0 16px"><legend class="lbl" style="margin-bottom:6px">' + e(f.label) + (f.wajib ? '<span class="req">*</span>' : '') + '</legend><div class="opsi-grid">' +
+            f.opsi.map((o, i) => '<label class="opsi"><input type="radio" name="' + f.kunci + '" value="' + e(o) + '"' + (o === v ? ' checked' : '') + (i === 0 ? req : '') + '> ' + e(o) + '</label>').join('') + '</div>' + help + err + '</fieldset>';
+        case 'checkbox': {
+          if (f.opsi.length <= 1) return '<div class="field" data-k="' + f.kunci + '"><label class="check"><input type="checkbox" id="' + id + '" name="' + f.kunci + '" value="Ya"' + (v ? ' checked' : '') + req + '> <span>' + e(f.opsi[0] || f.label) + (f.wajib ? '<span class="req">*</span>' : '') + '</span></label>' + help + err + '</div>';
+          const pil = String(v).split(/\s*,\s*/);
+          return '<fieldset class="field" data-k="' + f.kunci + '" style="border:0;padding:0;margin:0 0 16px"><legend class="lbl" style="margin-bottom:6px">' + e(f.label) + (f.wajib ? '<span class="req">*</span>' : '') + '</legend><div class="opsi-grid">' + f.opsi.map(o => '<label class="opsi"><input type="checkbox" name="' + f.kunci + '" value="' + e(o) + '"' + (pil.includes(o) ? ' checked' : '') + '> ' + e(o) + '</label>').join('') + '</div>' + help + err + '</fieldset>';
+        }
+        case 'file': {
+          const jenis = String(f.tipe_file || 'image,pdf').split(',').map(x => x.trim());
+          const acc = jenis.map(j => ACC[j]).filter(Boolean).join(',');
+          return '<div class="field" data-k="' + f.kunci + '">' + lbl + '<label class="drop" for="' + id + '"><input type="file" id="' + id + '" name="' + f.kunci + '" accept="' + acc + '"' + req + desc + ' class="sr-only"><span class="drop-ic">' + NC.ic('cloud-upload') + '</span><span class="drop-t"><b>Pilih atau seret berkas</b><span class="help">' + jenis.join('/').toUpperCase() + ' · maks ' + (f.maks_mb || 2) + ' MB</span></span><span class="drop-prev"></span></label>' + help + err + '</div>';
+        }
+        default: {
+          const t = f.tipe === 'email' ? 'email' : f.tipe === 'telepon' ? 'tel' : 'text';
+          const im = f.tipe === 'angka' ? ' inputmode="numeric"' : f.tipe === 'telepon' ? ' inputmode="tel" autocomplete="tel"' : f.tipe === 'email' ? ' autocomplete="email"' : f.kunci === 'nama' ? ' autocomplete="name"' : '';
+          inp = '<input class="input" type="' + t + '" id="' + id + '" name="' + f.kunci + '" value="' + e(v) + '"' + req + ph + mm + im + desc + '>';
+        }
+      }
+      return '<div class="field" data-k="' + f.kunci + '">' + lbl + inp + help + err + '</div>';
+    },
+    /** Validasi satu field → pesan galat atau '' */
+    cekField(root, f, berkas) {
+      const els = NC.$$('[name="' + f.kunci + '"]', root);
+      if (!els.length) return '';
+      let v;
+      if (f.tipe === 'radio') v = (els.find(x => x.checked) || {}).value || '';
+      else if (f.tipe === 'checkbox') v = els.filter(x => x.checked).map(x => x.value).join(', ');
+      else if (f.tipe === 'file') v = berkas && berkas[f.kunci] ? 'ada' : '';
+      else v = els[0].value.trim();
+      const val = f.validasi || {};
+      if (!v) return f.wajib ? (f.tipe === 'file' ? 'Unggah ' + f.label.toLowerCase() + '.' : f.tipe === 'checkbox' && f.opsi.length <= 1 ? 'Centang pernyataan ini untuk melanjutkan.' : f.label + ' wajib diisi.') : '';
+      if (f.tipe === 'file') { const b = berkas[f.kunci]; return b.ukuran > (f.maks_mb || 2) * 1048576 ? 'Ukuran berkas maksimal ' + (f.maks_mb || 2) + ' MB.' : ''; }
+      if (f.tipe === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'Format email tidak valid.';
+      if (f.tipe === 'telepon' && !/^(\+?62|0)8\d{7,12}$/.test(v.replace(/[\s-]/g, ''))) return 'Nomor WhatsApp tidak valid (contoh 08123456789).';
+      if (f.tipe === 'angka' && !/^-?\d+([.,]\d+)?$/.test(v)) return f.label + ' harus berupa angka.';
+      if (val.min && v.length < Number(val.min)) return f.label + ' minimal ' + val.min + ' karakter.';
+      if (val.max && v.length > Number(val.max)) return f.label + ' maksimal ' + val.max + ' karakter.';
+      if (val.regex) { try { if (!new RegExp(val.regex).test(v)) return val.pesan || f.label + ' tidak sesuai format.'; } catch (e) { /* abaikan */ } }
+      return '';
+    },
+    tandai(root, f, pesan) {
+      const w = root.querySelector('[data-k="' + f.kunci + '"]');
+      if (!w) return;
+      w.classList.toggle('invalid', !!pesan);
+      const e = w.querySelector('.err-msg span'); if (e) e.textContent = pesan || '';
+      NC.$$('input,select,textarea', w).forEach(el => {
+        el.setAttribute('aria-invalid', pesan ? 'true' : 'false');
+        const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(x => x && x !== el.dataset.error);
+        if (pesan && el.dataset.error) ids.push(el.dataset.error);
+        if (ids.length) el.setAttribute('aria-describedby', ids.join(' ')); else el.removeAttribute('aria-describedby');
+      });
+    },
+    validasi(root, fields, berkas) {
+      let pertama = null;
+      fields.forEach(f => { const p = this.cekField(root, f, berkas); this.tandai(root, f, p); if (p && !pertama) pertama = root.querySelector('[data-k="' + f.kunci + '"] input, [data-k="' + f.kunci + '"] select, [data-k="' + f.kunci + '"] textarea'); });
+      return pertama;
+    },
+    nilai(root, fields) {
+      const o = {};
+      fields.forEach(f => {
+        if (f.tipe === 'file') return;
+        const els = NC.$$('[name="' + f.kunci + '"]', root);
+        if (!els.length) return;
+        if (f.tipe === 'radio') o[f.kunci] = (els.find(x => x.checked) || {}).value || '';
+        else if (f.tipe === 'checkbox') o[f.kunci] = els.filter(x => x.checked).map(x => x.value).join(', ');
+        else o[f.kunci] = els[0].value.trim();
+      });
+      return o;
+    }
+  };
+})();
