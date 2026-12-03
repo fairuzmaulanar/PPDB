@@ -238,7 +238,7 @@
   let _modul;
   function muatModul() {
     return _modul || (_modul = new Promise((ok, gagal) => {
-      const s = document.createElement('script'); s.src = './js/admin-modul.js?v=1.1.0'; s.onload = ok;
+      const s = document.createElement('script'); s.src = './js/admin-modul.js?v=1.1.1'; s.onload = ok;
       s.onerror = () => { _modul = null; gagal(new Error('Gagal memuat modul')); NC.toast('err', 'Gagal memuat modul dashboard', 'Periksa koneksi lalu muat ulang.'); };
       document.head.appendChild(s);
     }));

@@ -6,7 +6,7 @@
   'use strict';
   const URL_API = (typeof GAS_URL !== 'undefined' ? String(GAS_URL) : '').trim();
   const DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec/.test(URL_API);
-  const NC = window.NC = { demo: DEMO, versi: '1.1.0' };
+  const NC = window.NC = { demo: DEMO, versi: '1.1.1' };
   const $ = NC.$ = (s, r) => (r || document).querySelector(s);
   NC.$$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const ls = NC.ls = {

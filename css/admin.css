@@ -326,3 +326,18 @@ tr.diseret { opacity: .4; }
   .bento > .c3, .bento > .c4 { grid-column: auto; }
 }
 @media (min-width: 601px) and (max-width: 1099px) { .grid-kpi.k3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* v1.1.1 — HP layar sempit (≤ 380px) */
+.input-ic { min-width: 0; }
+.input-ic > .input { width: 100%; min-width: 0; }
+@media (max-width: 600px) {
+  #isi td, #isi td b, #isi li, #isi .pill { overflow-wrap: anywhere; }
+  #isi .pill { white-space: normal; max-width: 100%; }
+}
+@media (max-width: 380px) {
+  #isi .row:has(> .input-ic.grow) { flex-wrap: wrap; }
+  #isi .row:has(> .input-ic.grow) > .btn { flex: 1 1 auto; }
+}
+.log-item > * { min-width: 0; }
+@media (max-width: 600px) { #isi .log-item b, #isi .log-item small { overflow-wrap: anywhere; } }
+@media (max-width: 380px) { #isi .row.wrap > .input-ic.grow { min-width: 0 !important; flex-basis: 100%; } }

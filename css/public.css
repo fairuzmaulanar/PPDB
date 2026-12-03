@@ -312,3 +312,33 @@ body:not([data-v="vHome"]) .fab-wa { display: none; }
   .brand-teks b { font-size: 13px; }
   .nav-aksi .btn-icon { width: 34px; }
 }
+
+/* ==========================================================================
+   v1.1.1 — HP layar sempit (≤ 359px) + pengaman agar halaman tidak melebar
+   ========================================================================== */
+html { overflow-x: hidden; }
+@supports (overflow-x: clip) { html { overflow-x: clip; } }
+body { overflow-wrap: break-word; }
+.foot-grid > * { min-width: 0; }
+.footer li, .footer a, .footer p, .ktk a, .ktk span { overflow-wrap: anywhere; }
+.menu-hp-tema { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 14px 12px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-weight: 600; font-size: 16px; text-align: left; cursor: pointer; }
+.menu-hp-tema::before { content: ''; position: absolute; left: 12px; right: 12px; top: -7px; border-top: 1px solid var(--border); }
+.menu-hp-tema:hover { background: var(--surface-3); }
+@media (max-width: 600px) {
+  .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; }
+  .foot-grid > :nth-child(3) { grid-column: 1 / -1; }
+}
+@media (max-width: 359.98px) {
+  .wrap { width: min(1200px, 100% - 24px); }
+  .nav-in { gap: 8px; min-height: 58px; }
+  #btnTema { display: none; }
+  .brand { gap: 8px; }
+  .brand-logo { width: 36px; height: 36px; border-radius: 10px; }
+  .brand-teks b { font-size: 13.5px; line-height: 1.2; }
+  .daftar-btn { padding: 0 12px; }
+  .tb-kanan a { width: 28px; }
+  .hero h1 { font-size: clamp(25px, 8.2vw, 30px); }
+  .grid-fas { gap: 10px; }
+  .fas { padding: 14px; }
+}
+@media (max-width: 304.98px) { .daftar-btn { display: none; } }

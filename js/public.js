@@ -18,7 +18,7 @@
   $('#prsKanan').innerHTML = ic('chevron-right');
   $('#menuHp [data-tutup]').innerHTML = ic('x');
   $('#brandLogo').innerHTML = ic('graduation-cap');
-  const ikonTema = () => { $('#btnTema').innerHTML = ic(NC.tema.sekarang() === 'dark' ? 'sun' : 'moon'); };
+  const ikonTema = () => { const g = NC.tema.sekarang() === 'dark'; $('#btnTema').innerHTML = ic(g ? 'sun' : 'moon'); const m = $('#mTema'); if (m) m.innerHTML = ic(g ? 'sun' : 'moon') + (g ? 'Mode terang' : 'Mode gelap'); };
   ikonTema();
   $('#btnTema').onclick = () => { NC.tema.ganti(); ikonTema(); };
   document.addEventListener('nc-tema', ikonTema);
@@ -173,6 +173,9 @@
   // ---------- menu seluler ----------
   function menuHp() {
     $('#menuHpIsi').innerHTML = [['beranda', 'home', 'Beranda'], ['profil', 'school', 'Profil'], ['prestasi', 'trophy', 'Prestasi'], ['fasilitas', 'building-2', 'Fasilitas'], ['berita', 'newspaper', 'Berita'], ['kegiatan', 'camera', 'Kegiatan'], ['biaya', 'wallet', 'Biaya'], ['kontak', 'phone', 'Kontak'], ['daftar', 'clipboard-list', 'Daftar PPDB'], ['cek', 'search', 'Cek Status']].map(x => '<a href="#/' + x[0] + '">' + ic(x[1]) + x[2] + '</a>').join('');
+    $('#menuHpIsi').insertAdjacentHTML('beforeend', '<button type="button" class="menu-hp-tema" id="mTema"></button>');
+    $('#mTema').onclick = () => { NC.tema.ganti(); ikonTema(); };
+    ikonTema();
   }
   const dlgMenu = $('#menuHp');
   $('#btnMenu').onclick = () => { dlgMenu.showModal(); $('#btnMenu').setAttribute('aria-expanded', 'true'); };
