@@ -156,7 +156,7 @@
     $('#footer').innerHTML = '<div class="wrap"><div class="foot-grid"><div><div class="row" style="margin-bottom:12px"><span class="brand-logo">' + (s.logo_id ? NC.img(s.logo_id, 'Logo', 160) : ic('graduation-cap')) + '</span><b style="color:#fff;font-family:var(--font-h);font-size:17px">' + esc(s.nama_sekolah) + '</b></div><p>' + esc(s.tagline) + '</p><div class="foot-sos">' + ['instagram', 'youtube', 'facebook'].filter(x => so[x]).map(x => '<a href="' + esc(so[x]) + '" target="_blank" rel="noopener" aria-label="' + x + '">' + ic(x, 'ic-sm') + '</a>').join('') + '</div></div>' +
       '<div><h3>Tautan Cepat</h3><ul>' + [['profil', 'Profil'], ['prestasi', 'Prestasi'], ['fasilitas', 'Fasilitas'], ['berita', 'Berita'], ['biaya', 'Biaya']].map(x => '<li><a href="#/' + x[0] + '">' + x[1] + '</a></li>').join('') + '</ul></div>' +
       '<div><h3>Kontak</h3><ul>' + (k.alamat ? '<li>' + esc(k.alamat) + '</li>' : '') + (k.telepon ? '<li>' + esc(k.telepon) + '</li>' : '') + (k.email ? '<li><a href="mailto:' + esc(k.email) + '">' + esc(k.email) + '</a></li>' : '') + '</ul></div>' +
-      '<div><h3>PPDB</h3><ul><li><a href="#/daftar">Formulir Pendaftaran</a></li><li><a href="#/cek">Cek Status Pendaftaran</a></li><li><a href="#/kontak">Tanya Panitia</a></li></ul><button class="btn btn-gold btn-sm" id="btnPasang" hidden style="margin-top:14px">' + ic('download') + 'Pasang Aplikasi</button></div></div>' +
+      '<div><h3>PPDB</h3><ul><li><a href="#/daftar">Formulir Pendaftaran</a></li><li><a href="#/cek">Cek Status Pendaftaran</a></li><li><a href="#/kontak">Tanya Panitia</a></li><li><a href="#/privasi">Kebijakan Privasi</a></li></ul><button class="btn btn-gold btn-sm" id="btnPasang" hidden style="margin-top:14px">' + ic('download') + 'Pasang Aplikasi</button></div></div>' +
       '<div class="foot-bawah"><span>© ' + new Date().getFullYear() + ' ' + esc(s.nama_sekolah) + (s.npsn ? ' · NPSN ' + esc(s.npsn) : '') + '</span><span><a href="./admin.html">Masuk Pengelola</a>' + (NC.demo ? ' · <b style="color:var(--gold)">Mode Demo</b>' : '') + '</span></div></div>';
     const bp = $('#btnPasang'); bp.hidden = !NC.promptPasang; bp.onclick = NC.pasangAplikasi;
   }
@@ -168,6 +168,7 @@
     D = d;
     brand(d.settings); topbar(); hero(); keunggulan(); profil(); fasilitas(); prestasi(); kegiatan(); berita(); biaya(); ppdbBanner(); kontak(); footer(); menuHp();
     const r = NC.rute(); if (r.path[0] === 'berita' && r.path[1]) halBerita(r.path[1]);
+    if (r.path[0] === 'privasi') halPrivasi();
   }
 
   // ---------- menu seluler ----------
@@ -202,6 +203,7 @@
     if (p === 'daftar') { tampil('vDaftar'); scrollTo(0, 0); halDaftar(); document.title = 'Formulir PPDB — ' + ((D && D.settings.nama_sekolah) || ''); }
     else if (p === 'cek') { tampil('vCek'); scrollTo(0, 0); halCek(r.q.t); document.title = 'Cek Status PPDB — ' + ((D && D.settings.nama_sekolah) || ''); }
     else if (p === 'berita' && r.path[1]) { tampil('vBerita'); scrollTo(0, 0); halBerita(r.path[1]); }
+    else if (p === 'privasi') { tampil('vPrivasi'); scrollTo(0, 0); halPrivasi(); }
     else {
       const ganti = tampil('vHome');
       if (D) brand(D.settings);
@@ -238,7 +240,7 @@
     const v = $('#vDaftar');
     if (!F.siap) v.innerHTML = kerangkaHal('PPDB Online', 'Formulir Pendaftaran', 'Memuat formulir…', '<div class="card form-bd"><div class="skel" style="height:14px;width:40%;margin-bottom:22px"></div>' + '<div class="skel" style="height:44px;margin-bottom:16px"></div>'.repeat(4) + '</div>');
     NC.store.swr('form', () => NC.api('public.form'), { ttl: 20000, onData: d => terimaForm(d), onError: NC.galat }).catch(e => {
-      v.innerHTML = kerangkaHal('PPDB Online', 'Formulir Pendaftaran', '', '<div class="card tutup-box">' + kosong('wifi-off', 'Formulir belum dapat dimuat', e.message, '<button class="btn btn-gold" onclick="location.reload()">' + ic('refresh-cw') + 'Coba lagi</button>') + '</div>');
+      v.innerHTML = kerangkaHal('PPDB Online', 'Formulir Pendaftaran', '', '<div class="card tutup-box">' + kosong('wifi-off', 'Formulir belum dapat dimuat', e.message, '<button class="btn btn-gold" data-muat-ulang>' + ic('refresh-cw') + 'Coba lagi</button>') + '</div>');
     });
   }
   function terimaForm(d) {
@@ -252,7 +254,7 @@
       return;
     }
     if (F.siap && F.periode) F.nilai = Object.assign(F.nilai, NC.form.nilai($('#vDaftar'), F.fields));
-    F.fields = d.fields; F.periode = d.periode; F.versi = d.versi; F.siap = true;
+    F.fields = d.fields; F.periode = d.periode; F.versi = d.versi; F.siap = true; F.mulai = F.mulai || Date.now();
     F.nilai = Object.assign(NC.ls.get(kunciDraft(), {}) || {}, F.nilai);
     F.bagian = NC.form.bagian(F.fields);
     if (F.step > F.bagian.length) F.step = 0;
@@ -263,7 +265,10 @@
     const bagian = F.bagian[F.step];
     let isi;
     if (tinjau) {
-      isi = '<div class="ringkas">' + F.bagian.map(b => '<h3>' + esc(b.nama) + '</h3>' + b.fields.map(f => '<div><span class="k">' + esc(f.label) + '</span><span class="v">' + (f.tipe === 'file' ? (F.berkas[f.kunci] ? ic('paperclip', 'ic-sm') + ' ' + esc(F.berkas[f.kunci].nama) + ' (' + NC.ukuran(F.berkas[f.kunci].ukuran) + ')' : '<span class="muted">—</span>') : esc(F.nilai[f.kunci] || '—')) + '</span></div>').join('')).join('') + '</div><p class="help" style="margin-top:16px">' + ic('info', 'ic-sm') + ' Pastikan data sudah benar. Setelah dikirim, Anda akan menerima token pendaftaran.</p>';
+      isi = '<div class="ringkas">' + F.bagian.map(b => '<h3>' + esc(b.nama) + '</h3>' + b.fields.map(f => '<div><span class="k">' + esc(f.label) + '</span><span class="v">' + (f.tipe === 'file' ? (F.berkas[f.kunci] ? ic('paperclip', 'ic-sm') + ' ' + esc(F.berkas[f.kunci].nama) + ' (' + NC.ukuran(F.berkas[f.kunci].ukuran) + ')' : '<span class="muted">—</span>') : esc(F.nilai[f.kunci] || '—')) + '</span></div>').join('')).join('') + '</div><p class="help" style="margin-top:16px">' + ic('info', 'ic-sm') + ' Pastikan data sudah benar. Setelah dikirim, Anda akan menerima token pendaftaran.</p>' +
+        '<div class="field setuju" data-k="__setuju"><label class="check"><input type="checkbox" id="pfSetuju"' + (F.setuju ? ' checked' : '') + ' aria-describedby="pfSetujuErr"><span>Saya, orang tua/wali calon peserta didik, menyatakan data yang diisi benar dan <b>menyetujui pengolahan data pribadi</b> untuk keperluan PPDB sesuai <a href="#/privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>.</span></label><div class="err-msg" id="pfSetujuErr">' + ic('circle-alert', 'ic-sm') + '<span>Centang persetujuan untuk mengirim pendaftaran.</span></div></div>' +
+        (D && D.settings.turnstile_site_key && !NC.demo ? '<div class="ts-box" id="tsBox"></div>' : '') +
+        '<div class="hp-field" aria-hidden="true"><label for="pfWeb">Biarkan kosong</label><input id="pfWeb" name="konfirmasi_situs_web" tabindex="-1" autocomplete="off"></div>';
     } else isi = bagian.fields.map(f => NC.form.field(f, F.nilai[f.kunci], 'pf')).join('');
     v.innerHTML = kerangkaHal('PPDB · ' + esc(F.periode.nama) + ' · TA ' + esc(F.periode.tahun_ajaran), 'Formulir Pendaftaran', 'Isi data dengan benar. Draf tersimpan otomatis di perangkat ini.',
       '<div class="stepper" aria-hidden="true">' + Array.from({ length: n + 1 }, (_, i) => '<div class="' + (i <= F.step ? 'on' : '') + '"></div>').join('') + '</div>' +
@@ -271,6 +276,7 @@
       '<form class="card" id="formPPDB" novalidate><div class="form-bd">' + isi + '</div><div class="form-kaki"><button type="button" class="btn btn-ghost" id="btnKembali"' + (F.step === 0 ? ' disabled' : '') + '>' + ic('arrow-left') + 'Kembali</button>' +
       (tinjau ? '<button type="submit" class="btn btn-gold" id="btnKirim" data-sibuk="Mengirim…">' + ic('send') + 'Kirim Pendaftaran</button>' : '<button type="submit" class="btn btn-gold">Lanjut' + ic('arrow-right') + '</button>') + '</div></form>');
     if (!tinjau) bagian.fields.filter(f => f.tipe === 'file' && F.berkas[f.kunci]).forEach(f => pratinjauBerkas(f));
+    else { $('#pfSetuju').onchange = e => { F.setuju = e.target.checked; if (F.setuju) $('[data-k="__setuju"]').classList.remove('invalid'); }; pasangTurnstile(); }
     const form = $('#formPPDB');
     form.addEventListener('input', onUbah); form.addEventListener('change', onUbah);
     form.addEventListener('submit', onLanjut);
@@ -322,22 +328,63 @@
       const kurang = F.bagian[i].fields.find(f => f.wajib && (f.tipe === 'file' ? !F.berkas[f.kunci] : !String(F.nilai[f.kunci] || '').trim()));
       if (kurang) { F.step = i; renderStep(); NC.form.validasi($('#formPPDB'), F.bagian[i].fields, F.berkas); NC.toast('warn', 'Data belum lengkap', kurang.label + ' wajib diisi.'); return; }
     }
+    if (!$('#pfSetuju').checked) {
+      $('[data-k="__setuju"]').classList.add('invalid'); $('#pfSetuju').focus({ preventScroll: true });
+      $('[data-k="__setuju"]').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      NC.toast('warn', 'Persetujuan diperlukan', 'Centang persetujuan Kebijakan Privasi terlebih dahulu.'); return;
+    }
+    if ($('#tsBox') && !F.ts) { NC.toast('warn', 'Verifikasi keamanan', 'Selesaikan centang verifikasi "Saya bukan robot" terlebih dahulu.'); $('#tsBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const jawaban = {}, berkas = {};
     F.fields.forEach(f => { if (f.tipe === 'file') { if (F.berkas[f.kunci]) berkas[f.kunci] = { b64: F.berkas[f.kunci].b64, mime: F.berkas[f.kunci].mime, nama: F.berkas[f.kunci].nama }; } else if (F.nilai[f.kunci] != null) jawaban[f.kunci] = F.nilai[f.kunci]; });
     await NC.sibuk($('#btnKirim'), async () => {
       try {
-        const r = await NC.api('ppdb.daftar', { periode_id: F.periode.id, jawaban, berkas, asal: location.origin + location.pathname }, { reqId: F.reqId || (F.reqId = Date.now().toString(36) + NC.acak(8)) });
+        const r = await NC.api('ppdb.daftar', { periode_id: F.periode.id, jawaban, berkas, asal: location.origin + location.pathname, persetujuan: true, hp: ($('#pfWeb') || {}).value || '', durasi: Date.now() - (F.mulai || Date.now()), captcha: F.ts || '' }, { reqId: F.reqId || (F.reqId = Date.now().toString(36) + NC.acak(8)) });
         sukses(r);
       } catch (err) {
+        if (window.turnstile && F.tsId != null) { try { window.turnstile.reset(F.tsId); } catch (x) { /* abaikan */ } F.ts = ''; }
+        if (/CAPTCHA/.test(err.message || '') && !$('#tsBox')) { F.siap = false; halDaftar(); }
         if (err.kode === 'DITUTUP') { NC.store.mem = {}; NC.ls.del(NC.store.key('form')); F.siap = false; halDaftar(); }
         NC.galat(err);
       }
     });
   }
+  // ---------- CAPTCHA Cloudflare Turnstile (aktif bila Site Key diisi admin) ----------
+  let tsMuat = null;
+  function muatTurnstile() {
+    return tsMuat || (tsMuat = new Promise((ok, gagal) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true;
+      sc.onload = () => (window.turnstile ? ok(window.turnstile) : gagal(new Error('CAPTCHA tidak tersedia')));
+      sc.onerror = () => { tsMuat = null; gagal(new Error('CAPTCHA gagal dimuat')); };
+      document.head.appendChild(sc);
+    }));
+  }
+  function pasangTurnstile() {
+    const box = $('#tsBox'), key = D && D.settings.turnstile_site_key;
+    F.ts = ''; F.tsId = null;
+    if (!box || !key) return;
+    box.innerHTML = '<span class="help">' + ic('loader-circle', 'spin ic-sm') + ' Memuat verifikasi keamanan…</span>';
+    muatTurnstile().then(ts => {
+      if (!document.body.contains(box)) return;
+      box.innerHTML = '';
+      F.tsId = ts.render(box, { sitekey: key, language: 'id', theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', callback: t => { F.ts = t; }, 'expired-callback': () => { F.ts = ''; }, 'error-callback': () => { F.ts = ''; } });
+    }).catch(() => { box.innerHTML = '<span class="help">' + ic('wifi-off', 'ic-sm') + ' Verifikasi keamanan tidak dapat dimuat. Periksa koneksi lalu <button type="button" class="btn btn-ghost btn-sm" data-muat-ulang>muat ulang</button>.</span>'; });
+  }
+
+  // ---------- KEBIJAKAN PRIVASI ----------
+  function halPrivasi() {
+    const s = (D && D.settings) || {}, k = (D && D.kontak) || {};
+    if (!D) { $('#vPrivasi').innerHTML = kerangkaHal('Pelindungan Data Pribadi', 'Kebijakan Privasi', 'Memuat…', '<div class="card privasi"><div class="skel" style="height:240px"></div></div>'); return; }
+    document.title = 'Kebijakan Privasi — ' + (s.nama_sekolah || '');
+    $('#vPrivasi').innerHTML = kerangkaHal('Pelindungan Data Pribadi', 'Kebijakan Privasi', esc(s.nama_sekolah || '') + (s.privasi_diperbarui ? ' · Diperbarui ' + NC.tgl(s.privasi_diperbarui, { day: 'numeric', month: 'long', year: 'numeric' }) : ''),
+      '<article class="card privasi">' + NC.privasiHtml(s.kebijakan_privasi || NC.templatPrivasi(s, k)) + '</article>' +
+      '<div class="row wrap" style="margin-top:18px"><a class="btn btn-outline" href="#/">' + ic('arrow-left') + 'Kembali ke beranda</a><a class="btn btn-gold" href="#/daftar">' + ic('clipboard-list') + 'Daftar PPDB</a></div>');
+  }
+
   function sukses(r) {
     NC.ls.del(kunciDraft());
     const simpanTok = (NC.ls.get('nc_token_saya', []) || []).filter(t => t !== r.token); simpanTok.unshift(r.token); NC.ls.set('nc_token_saya', simpanTok.slice(0, 5));
-    F.nilai = {}; F.berkas = {}; F.step = 0; F.reqId = null;
+    F.nilai = {}; F.berkas = {}; F.step = 0; F.reqId = null; F.setuju = false; F.mulai = Date.now(); F.ts = '';
     NC.api('notif.proses', {}).catch(() => { /* trigger 1 menit sebagai cadangan */ });
     NC.store.swr('boot', () => NC.api('public.boot'), { force: true, onData: renderSemua }).catch(() => { });
     $('#vDaftar').innerHTML = kerangkaHal('PPDB Online', 'Pendaftaran Berhasil', esc(r.periode) + ' · TA ' + esc(r.tahun_ajaran), '<div class="card sukses"><div class="centang">' + ic('check') + '</div><h2>Terima kasih, ' + esc(r.nama) + '!</h2><p class="muted">Data Anda telah kami terima pada ' + NC.tglJam(r.tanggal) + '.</p>' +
@@ -384,6 +431,6 @@
   // ---------- mulai ----------
   rute();
   NC.store.swr('boot', () => NC.api('public.boot'), { ttl: 120000, onData: renderSemua, onError: () => NC.toast('warn', 'Menampilkan data tersimpan', 'Server belum merespons, data akan diperbarui otomatis.') })
-    .catch(e => { $('#heroTeks').innerHTML = '<h1>Gagal memuat data</h1><p class="hero-sub">' + esc(e.message) + '</p><button class="btn btn-gold" onclick="location.reload()">' + ic('refresh-cw') + 'Muat ulang</button>'; });
+    .catch(e => { $('#heroTeks').innerHTML = '<h1>Gagal memuat data</h1><p class="hero-sub">' + esc(e.message) + '</p><button class="btn btn-gold" data-muat-ulang>' + ic('refresh-cw') + 'Muat ulang</button>'; });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D) NC.store.swr('boot', () => NC.api('public.boot'), { ttl: 120000, onData: renderSemua }).catch(() => { }); });
 })();

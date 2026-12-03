@@ -342,3 +342,15 @@ body { overflow-wrap: break-word; }
   .fas { padding: 14px; }
 }
 @media (max-width: 304.98px) { .daftar-btn { display: none; } }
+
+/* ==========================================================================
+   v1.2 — Persetujuan privasi, CAPTCHA, halaman Kebijakan Privasi
+   ========================================================================== */
+.field.setuju { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+.field.setuju.invalid { border-color: var(--err); }
+.field.setuju .check { font-size: 14.5px; line-height: 1.55; }
+.field.setuju a { color: var(--gold-text); font-weight: 600; }
+.field.setuju .err-msg { margin: 8px 0 0 30px; }
+.ts-box { margin-top: 14px; min-height: 65px; display: flex; align-items: center; }
+.hp-field { position: absolute !important; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.privasi { padding: clamp(20px, 4vw, 36px); }

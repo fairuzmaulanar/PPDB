@@ -25,6 +25,7 @@
     { id: 'form', label: 'Form', ikon: 'clipboard-list', super: 1 },
     { id: 'pendaftar', label: 'Pendaftar', ikon: 'users', super: 1 },
     { id: 'notifikasi', label: 'Notifikasi', ikon: 'bell', super: 1 },
+    { id: 'golive', label: 'Go-Live', ikon: 'rocket', super: 1 },
     { id: 'pengaturan', label: 'Setelan', ikon: 'sliders-horizontal' },
     { id: 'akses', label: 'Akses', ikon: 'user-cog' }
   ];
@@ -60,7 +61,7 @@
     const k = $('#lgKartu');
     k.innerHTML = '<div class="logo-kotak">' + ic(darurat ? 'key-round' : 'graduation-cap') + '</div><div class="skel" style="height:120px;margin-top:20px"></div>';
     let cfg;
-    try { cfg = await NC.api('auth.config'); } catch (e) { k.innerHTML = A.kosong('wifi-off', 'Server tidak dapat dihubungi', e.message, '<button class="btn btn-gold" onclick="location.reload()">Coba lagi</button>'); return; }
+    try { cfg = await NC.api('auth.config'); } catch (e) { k.innerHTML = A.kosong('wifi-off', 'Server tidak dapat dihubungi', e.message, '<button class="btn btn-gold" data-muat-ulang>Coba lagi</button>'); return; }
     if (darurat) {
       k.innerHTML = '<div class="logo-kotak">' + ic('key-round') + '</div><h1>Akses Darurat</h1><p class="muted fs13">Gunakan hanya bila login Google bermasalah.</p><div class="peringatan">' + ic('triangle-alert') + '<span>Setiap percobaan tercatat di Audit Log. 5× gagal = terkunci 15 menit.</span></div>' +
         '<form id="fDarurat" novalidate><div class="field"><label for="dUser">Username</label><input class="input" id="dUser" autocomplete="username" required></div><div class="field"><label for="dPass">Sandi</label><div class="input-ic">' + ic('lock') + '<input class="input" type="password" id="dPass" autocomplete="current-password" required></div></div>' +
@@ -238,7 +239,7 @@
   let _modul;
   function muatModul() {
     return _modul || (_modul = new Promise((ok, gagal) => {
-      const s = document.createElement('script'); s.src = './js/admin-modul.js?v=1.1.1'; s.onload = ok;
+      const s = document.createElement('script'); s.src = './js/admin-modul.js?v=1.2.0'; s.onload = ok;
       s.onerror = () => { _modul = null; gagal(new Error('Gagal memuat modul')); NC.toast('err', 'Gagal memuat modul dashboard', 'Periksa koneksi lalu muat ulang.'); };
       document.head.appendChild(s);
     }));
@@ -552,7 +553,8 @@
         '<div data-p="n" hidden id="dNotif"></div>' +
         '<div class="kartu p" style="margin-top:18px;background:var(--surface-2)"><div class="kartu-h"><h3>' + ic('clipboard-check') + 'Keputusan Verifikator</h3></div><div class="pilih-status" role="radiogroup" aria-label="Status pendaftar">' + STATUS.map(s => '<label class="s-' + s + '"><input type="radio" name="dSt" value="' + s + '"' + (s === p.status ? ' checked' : '') + '><span>' + ic(ST_IK[s]) + s + '</span></label>').join('') + '</div>' +
         '<div class="field" style="margin-top:14px"><div class="row between"><label for="dCat">Catatan untuk pendaftar</label><button class="btn btn-ghost btn-sm" id="dTpl" type="button">Gunakan template</button></div><textarea class="textarea" id="dCat" rows="3" placeholder="Catatan tampil di halaman cek status & notifikasi">' + esc(p.catatan || '') + '</textarea></div>' +
-        '<label class="check fs13"><input type="checkbox" id="dKirim" checked><span><b>Kirim notifikasi otomatis</b> via WhatsApp (Fonnte) & email ke orang tua.</span></label></div>',
+        '<label class="check fs13"><input type="checkbox" id="dKirim" checked><span><b>Kirim notifikasi otomatis</b> via WhatsApp (Fonnte) & email ke orang tua.</span></label></div>' +
+        '<div class="hapus-data"><div><b>Hapus data pendaftar ini</b><p>Untuk permintaan penghapusan data / penarikan persetujuan (UU PDP). Baris & berkas Drive dihapus.</p></div><button class="btn btn-ghost btn-sm bahaya-teks" id="dHapus" type="button" data-sibuk="Menghapus…">' + ic('trash-2') + 'Hapus data</button></div>',
       kaki: '<button class="btn btn-ghost" data-tutup>Tutup</button><button class="btn btn-gold" id="dSimpan" data-sibuk="Menyimpan…">' + ic('send') + 'Simpan & Kirim Notifikasi</button>'
     });
     d.el.addEventListener('click', e => {
@@ -563,6 +565,18 @@
       if (u) lihatBerkas(p.berkas[+u.dataset.unduh], true);
     });
     d.$('#dKirim').onchange = e => { d.$('#dSimpan').innerHTML = ic(e.target.checked ? 'send' : 'save') + (e.target.checked ? 'Simpan & Kirim Notifikasi' : 'Simpan Perubahan'); };
+    d.$('#dHapus').onclick = async () => {
+      if (!await NC.konfirmasi({ judul: 'Hapus data ' + p.nama + '?', html: 'Data formulir, riwayat notifikasi, dan <b>' + (p.berkas || []).length + ' berkas</b> milik <b>' + esc(p.nama) + '</b> (' + esc(p.token) + ') akan dihapus permanen. Berkas Drive masuk Sampah (terhapus otomatis setelah 30 hari). Tindakan ini tidak dapat dibatalkan.', ok: 'Ya, hapus permanen', bahaya: true })) return;
+      NC.sibuk(d.$('#dHapus'), async () => {
+        try {
+          const r = await NC.api('pendaftar.hapus', { ids: [p.id], konfirmasi: 'HAPUS', alasan: 'Permintaan penghapusan data' });
+          d.tutup();
+          S.pendaftar = S.pendaftar.filter(x => x.id !== p.id); S.pilih && S.pilih.delete && S.pilih.delete(p.id);
+          NC.toast('ok', 'Data pendaftar dihapus', r.file + ' berkas dipindahkan ke Sampah Drive.');
+          if (['ringkasan', 'pendaftar'].includes(halSaatIni)) A.hal[halSaatIni]($('#isi'), NC.rute().q, true);
+        } catch (e) { NC.galat(e); }
+      });
+    };
     d.$('#dTpl').onclick = () => { const s = (d.el.querySelector('[name=dSt]:checked') || {}).value; d.$('#dCat').value = CATATAN[s] || ''; };
     d.$('#dSimpan').onclick = () => {
       const s = d.el.querySelector('[name=dSt]:checked').value;

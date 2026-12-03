@@ -6,8 +6,10 @@ Aplikasi terdiri dari dua bagian:
 
 | Bagian | Isi | Dipasang di |
 |---|---|---|
-| **Backend** | 8 berkas `.gs` + `appsscript.json` | Google Apps Script (akun Google sekolah) |
-| **Frontend** | Folder `ppdb-hub` (isi ZIP) | GitHub Pages (gratis) |
+| **Backend** | 9 berkas `.gs` + `appsscript.json` | Google Apps Script (akun Google sekolah) |
+| **Frontend** | Folder `ppdb-hub` (isi ZIP) | Vercel atau GitHub Pages (gratis) |
+
+> 🔄 **Sudah memasang versi sebelumnya?** Langsung ke bagian [Pembaruan ke v1.2](#pembaruan-ke-v12--keamanan--go-live).
 
 > 💡 **Ingin mencoba dulu tanpa server?** Ekstrak ZIP, lalu buka `index.html` dengan ekstensi Live Server atau unggah ke GitHub Pages tanpa mengisi `GAS_URL`. Aplikasi otomatis berjalan dalam **Mode Demo** (data contoh di browser). Dashboard: `admin.html` → pilih "Masuk sebagai Superadmin".
 
@@ -24,7 +26,7 @@ Aplikasi terdiri dari dua bagian:
 2. Kembali ke **Editor** (ikon `< >`). Buka `appsscript.json`, hapus isinya, tempel isi berkas `appsscript.json` dari paket ini.
 3. Buka `Kode.gs` (bawaan: `Code.gs`), hapus isinya, tempel isi `Kode.gs`.
 4. Untuk berkas lainnya, klik **＋ → Skrip**, beri nama **tanpa `.gs`**, lalu tempel isinya:
-   `Auth`, `Publik`, `Admin`, `Notifikasi`, `Migrasi`, `Setup`, `Seed`.
+   `Auth`, `Publik`, `Admin`, `Notifikasi`, `Keamanan`, `Migrasi`, `Setup`, `Seed`.
 5. Klik **💾 Simpan** (Ctrl+S).
 
 ### 1.3 Jalankan auto-setup (sekali saja)
@@ -36,7 +38,7 @@ Aplikasi terdiri dari dua bagian:
    - 🔐 **Username & sandi AKSES DARURAT** → **catat sekarang di tempat aman**. Sandi hanya tampil sekali.
 4. Setup bersifat **idempoten**: aman dijalankan ulang (tidak menimpa data, tidak membuat dummy ganda, tidak mengganti rahasia).
 
-Yang dibuat otomatis: 17 sheet berheader, data dummy (`is_dummy=TRUE`), 6 template notifikasi, akun Anda sebagai Superadmin, rahasia sesi, dan 2 trigger (antrean notifikasi tiap 1 menit + pemeliharaan harian).
+Yang dibuat otomatis: 17 sheet berheader, data dummy (`is_dummy=TRUE`), 6 template notifikasi, akun Anda sebagai Superadmin, rahasia sesi, dan 2 trigger (antrean notifikasi tiap 1 menit + pemeliharaan & **cadangan database harian** pukul 02.00).
 
 ### 1.4 Deploy sebagai Web App
 1. Klik **Terapkan (Deploy) → Deployment baru**.
@@ -142,12 +144,105 @@ Jika halaman masih versi lama: **Ctrl+Shift+R** atau buka jendela Incognito.
 6. **Form** → rancang formulir (seret komponen, atur wajib/opsional, jenis & batas berkas) → **Simpan & Publikasikan**.
 7. **Konten** → ganti hero, profil, prestasi, fasilitas, berita, kegiatan, biaya, kontak & peta.
 
+8. **Go-Live** → buka halaman ini dan bereskan semua tanda **merah**, lalu sebanyak mungkin tanda **kuning** (lihat bagian berikut).
+
 ### Checklist go-live
-- [ ] Konten asli sudah dimasukkan.
+Menu **Go-Live** di dashboard memeriksa semuanya secara otomatis (13 butir). Yang perlu Anda kerjakan:
+- [ ] Konten asli sudah dimasukkan; **Setelan → Zona Berbahaya → Hapus Semua Data Dummy**.
 - [ ] Periode & formulir PPDB sudah benar (uji isi formulir dari HP).
 - [ ] Uji kirim WA & email berhasil.
-- [ ] **Setelan → Zona Berbahaya → Hapus Semua Data Dummy** (hanya menghapus baris `is_dummy=TRUE` + gambar contoh).
+- [ ] **Kebijakan privasi** ditinjau & disimpan (Go-Live → Kebijakan Privasi).
+- [ ] **CAPTCHA** aktif (lihat [Mengaktifkan CAPTCHA](#mengaktifkan-captcha-cloudflare-turnstile)).
+- [ ] Spreadsheet & folder Drive **tidak** dibagikan "siapa saja yang punya link".
+- [ ] Ada **cadangan** database (otomatis tiap malam, atau klik *Cadangkan sekarang*).
+- [ ] **Uji beban** sudah dijalankan, lalu data uji dibersihkan.
 - [ ] Sandi darurat tersimpan aman; URL `#/darurat` tidak dibagikan.
+- [ ] Idealnya sistem berjalan di **akun Google Workspace milik sekolah** (lihat [Pindah ke Akun Workspace](#pindah-ke-akun-google-workspace-sekolah)).
+
+---
+
+## Pembaruan ke v1.2 — Keamanan & Go-Live
+
+Versi ini menambah: persetujuan & halaman **Kebijakan Privasi** (UU PDP), **CAPTCHA** + honeypot anti-bot, **header keamanan** (CSP) untuk Vercel, **cadangan database harian**, menu **Go-Live** (daftar periksa otomatis), **uji beban**, dan tombol **hapus data pendaftar** atas permintaan. Data lama tidak diubah.
+
+> ⚠️ **Urutan penting:** perbarui **frontend dulu (A)**, baru **backend (B)**, sebaiknya di luar jam pendaftaran. Backend baru mewajibkan centang persetujuan; frontend lama belum punya centang itu.
+
+**A. Frontend (Vercel / GitHub)** — kerjakan lebih dulu
+1. Salin isi paket pembaruan ke folder proyek Anda dan pilih **Replace**. Paket berisi `index.html`, `admin.html`, `sw.js`, `vercel.json` **(baru)**, `css/…`, dan `js/…` termasuk `js/tema-awal.js` **(baru)**.
+2. **Jangan menimpa `js/config.js`** (berisi `GAS_URL` Anda — memang tidak ada di paket).
+3. `git add .` → `git commit -m "v1.2 keamanan"` → `git push`. Vercel men-deploy otomatis ±1 menit.
+4. Buka situs, tekan **Ctrl+Shift+R** (atau muat ulang 2× di HP).
+
+**B. Backend (Apps Script)** — sesudah frontend — sekitar 5 menit
+1. Buka proyek Apps Script Anda. Ganti isi berkas berikut dengan versi baru: `Kode`, `Auth`, `Publik`, `Admin`, `Setup`.
+2. Klik **＋ → Skrip**, beri nama `Keamanan`, tempel isi `Keamanan.gs`.
+3. `Notifikasi`, `Migrasi`, `Seed`, dan `appsscript.json` **tidak berubah**.
+4. Simpan → **Deploy → Kelola deployment → ✏️ Edit → Versi: Versi baru → Deploy**. URL `/exec` tetap sama.
+5. **Tidak perlu** menjalankan `setupAppEnvironment` lagi. Kolom baru (`persetujuan_pada`) ditambahkan otomatis saat Anda membuka dashboard, dan cadangan harian menumpang trigger yang sudah ada.
+
+**C. Dashboard** → menu **Go-Live** → ikuti daftar periksa.
+
+---
+
+## Mengaktifkan CAPTCHA (Cloudflare Turnstile)
+Gratis, tanpa teka-teki gambar — pengunjung biasanya cukup menunggu centang hijau.
+1. Daftar/masuk di **https://dash.cloudflare.com** → menu **Turnstile** → **Add widget**.
+2. **Widget name**: `PPDB Sekolah`. **Hostname**: domain situs Anda, misalnya `ppdbsekolah-kohl.vercel.app` (tanpa `https://`). Bila punya domain sendiri, tambahkan juga.
+3. **Widget mode**: *Managed* → **Create**.
+4. Salin **Site Key** dan **Secret Key**.
+5. Dashboard → **Go-Live → CAPTCHA Anti-Bot** → tempel kedua kunci → **Simpan CAPTCHA**. Status berubah **Aktif**.
+6. Uji: buka formulir pendaftaran di HP sampai langkah *Tinjau & Kirim* — kotak verifikasi Cloudflare muncul di atas tombol kirim.
+
+> Secret Key disimpan di Script Properties (`TURNSTILE_SECRET`) dan tidak pernah dikirim ke browser. Tanpa CAPTCHA pun formulir tetap dilindungi *honeypot* (kolom jebakan tersembunyi), batas waktu pengisian minimum, dan batas laju per perangkat.
+
+---
+
+## Kebijakan Privasi & Hak Penghapusan Data (UU PDP)
+- Formulir kini **wajib** dicentang: *"Saya, orang tua/wali… menyetujui pengolahan data pribadi … sesuai Kebijakan Privasi"*. Waktu persetujuan tersimpan di kolom `persetujuan_pada`.
+- Halaman publik `…/#/privasi` (tautan ada di footer & di samping centang persetujuan).
+- Isi awal adalah **templat**: ubah di **Go-Live → Kebijakan Privasi**, tinjau bersama kepala sekolah/yayasan, lalu **Simpan**. Format: baris diawali `##` menjadi judul, `-` menjadi poin.
+- **Permintaan hapus data** dari orang tua: **Pendaftar → buka detail → Hapus data**. Baris pendaftar, riwayat notifikasi, dan berkasnya dihapus; berkas Drive masuk Sampah (terhapus permanen otomatis setelah 30 hari). Tercatat di Audit Log tanpa nama.
+
+> Templat ini bukan nasihat hukum. Sesuaikan dengan kebijakan sekolah dan peraturan yang berlaku.
+
+---
+
+## Cadangan & Pemulihan Database
+- **Otomatis** setiap hari pukul 02.00: salinan spreadsheet disimpan di folder Drive **Cadangan_Database**, 14 salinan terbaru dipertahankan.
+- **Manual**: Go-Live → **Cadangkan sekarang**, atau jalankan `cadangkanSekarang` dari editor.
+- **Memulihkan**: buka salinan cadangan yang diinginkan → salin ID-nya dari URL (`/d/ID/edit`) → editor Apps Script → **Setelan proyek → Script Properties** → ganti nilai `SPREADSHEET_ID` dengan ID tersebut → buka ulang dashboard.
+- Cadangan berisi data pribadi: jangan bagikan folder **Cadangan_Database** ke siapa pun.
+
+---
+
+## Uji Beban Sebelum Hari Pembukaan
+Go-Live → **Uji Beban Pendaftaran**. Mulai dari **50 pendaftar, 10 bersamaan**, lalu naikkan (100/20, 200/30).
+- Data uji ditandai `UJI BEBAN` + `is_dummy`, **tanpa** notifikasi WA/email dan **tidak** memakan kuota periode. Selalu klik **Bersihkan data uji** sesudahnya.
+- Jalankan **di luar jam pendaftaran**: uji ikut memakai batas pengaman server 90 pendaftaran/menit.
+- Cara membaca hasil:
+  - **Ditolak "ramai"** = batas pengaman bekerja; pendaftar asli cukup mengulang 1 menit kemudian. Bila banyak, buka pendaftaran bertahap (per gelombang/jalur/jenjang).
+  - **Gagal lain** = biasanya batas ±30 eksekusi bersamaan Apps Script. Kurangi kiriman bersamaan atau pindah ke akun Workspace.
+  - **95% di bawah** = waktu tunggu yang dialami hampir semua pendaftar. Di bawah 5 detik tergolong baik.
+
+---
+
+## Pindah ke Akun Google Workspace Sekolah
+Akun Gmail pribadi punya kuota kecil (email 100/hari) dan membuat sistem bergantung pada satu orang. Sebaiknya pindah **sebelum PPDB dibuka**, selagi pendaftar masih sedikit.
+1. Dari akun **lama**, bagikan spreadsheet database ke akun Workspace sekolah sebagai **Pelihat** (Viewer).
+2. Masuk ke **akun Workspace**, lalu ulangi **Tahap 1** (proyek Apps Script baru, salin 9 berkas, `setupAppEnvironment`, deploy) dan **Tahap 2** (Client ID Google).
+3. Dashboard baru → **Setelan → Zona Berbahaya → Hapus Semua Data Dummy**.
+4. **Setelan → Migrasi Data** → tempel URL spreadsheet lama → **Pindai** → **Jalankan impor**.
+5. Isi ulang token Fonnte, kunci CAPTCHA, dan unggah ulang logo/gambar penting di **Konten** (gambar lama masih tampil selama file di akun lama tidak dihapus).
+6. Ganti `GAS_URL` di `js/config.js` dengan URL `/exec` baru → push.
+7. Bila sudah ada pendaftar dengan berkas: bagikan folder **Berkas_Pendaftar** di akun lama ke akun Workspace (Pelihat) agar berkas tetap bisa dibuka, atau unduh berkas yang diperlukan.
+
+---
+
+## Header Keamanan (Vercel)
+`vercel.json` memasang **Content-Security-Policy** (hanya skrip/gambar/frame dari sumber yang dikenal), anti-clickjacking, `nosniff`, dan `no-cache` untuk `sw.js`/HTML agar pembaruan cepat sampai ke pengunjung.
+- Bila nanti menambah embed lain (misalnya video YouTube), tambahkan domainnya di `frame-src` dalam `vercel.json`.
+- Situs **tidak bisa** ditampilkan di dalam iframe situs lain (`frame-ancestors 'none'`). Bila ingin di-embed di website yayasan, ganti `'none'` dengan domain tersebut dan hapus header `X-Frame-Options`.
+- GitHub Pages tidak membaca `vercel.json` (aman diabaikan; situs tetap berjalan).
 
 ---
 
@@ -166,6 +261,8 @@ Alternatif dari editor: jalankan `migrasiManual('ID_SPREADSHEET_LAMA', true)` un
 | `resetAksesDarurat` | Membuat sandi darurat baru (tampil di log) |
 | `rotasiSecretSesi` | Mengakhiri semua sesi login aktif |
 | `prosesAntrianNotif` | Memproses antrean notifikasi secara manual |
+| `cadangkanSekarang` | Membuat cadangan database sekarang (link di log) |
+| `pemeliharaanHarian` | Menjalankan pemeliharaan + cadangan harian secara manual |
 
 ---
 
@@ -183,14 +280,20 @@ Alternatif dari editor: jalankan `migrasiManual('ID_SPREADSHEET_LAMA', true)` un
 | Email gagal "kuota habis" | Gmail biasa ±100 penerima/hari. Antrean akan mencoba lagi; gunakan Google Workspace untuk kuota lebih besar. |
 | Halaman 404 di GitHub Pages | `index.html` tidak berada di root repo. Push ulang dari folder `ppdb-hub` (lihat Tahap 3.3). |
 | CSS/JS tidak termuat | Struktur folder rusak (upload via web). Push ulang lewat terminal. |
+| Pendaftar: "Selesaikan verifikasi keamanan (CAPTCHA)" tapi kotak verifikasi tidak muncul | Domain situs belum didaftarkan di widget Turnstile (Hostname). Tambahkan domain, atau nonaktifkan CAPTCHA sementara di Go-Live. |
+| Pendaftar: "Centang persetujuan Kebijakan Privasi" | Frontend lama masih tersimpan di HP pendaftar. Minta muat ulang halaman 2×. |
+| Peta/tombol Google/CAPTCHA tidak tampil setelah memasang `vercel.json` | Ada sumber baru yang belum diizinkan CSP. Buka F12 → Console, cari pesan *Refused to…*, tambahkan domainnya di `vercel.json`. |
+| Go-Live: "Akses spreadsheet database" merah | Spreadsheet dibagikan "siapa saja yang punya link". Klik **Atur akses** → Akses umum: **Dibatasi**. |
 
 ---
 
 ## Catatan Keamanan & Performa
-- **Rahasia hanya di Script Properties**: `FONNTE_TOKEN`, `SESSION_SECRET`, `EMERGENCY_PASS_HASH` + `EMERGENCY_SALT`. Tidak ada di kode, sheet, log, atau respons API.
+- **Rahasia hanya di Script Properties**: `FONNTE_TOKEN`, `TURNSTILE_SECRET`, `SESSION_SECRET`, `EMERGENCY_PASS_HASH` + `EMERGENCY_SALT`. Tidak ada di kode, sheet, log, atau respons API.
 - **Sesi HMAC-SHA256** 12 jam, dapat dicabut (nonaktifkan akun = sesi langsung berakhir).
 - **RBAC di server** pada setiap aksi; Admin terbatas tidak bisa membuka modul Superadmin walau mengetik URL.
 - **Akses darurat**: hash 300× + salt, terkunci 15 menit setelah 5× gagal, semua percobaan tercatat.
-- **Anti injeksi formula** Sheets & escaping HTML di frontend (anti-XSS).
+- **Anti injeksi formula** Sheets & escaping HTML di frontend (anti-XSS), diperkuat **Content-Security-Policy** (tanpa skrip inline).
+- **Anti-bot**: honeypot, durasi isi minimum, batas laju per perangkat & global, CAPTCHA Turnstile opsional.
+- **Privasi**: persetujuan wajib + halaman Kebijakan Privasi, hapus data atas permintaan, cadangan harian di folder privat.
 - **Cepat**: data publik di-cache berversi (CacheService + chunking), dashboard memakai 1 panggilan bootstrap + 1 batch prefetch, perpindahan menu dirender dari memori, tulis memakai *optimistic UI* + `reqId` idempoten, notifikasi dikirim di luar jalur respons.
 - **PWA**: dapat dipasang di HP (tombol "Pasang Aplikasi" di footer), aset tersimpan offline; data API selalu segar.

@@ -578,5 +578,186 @@
     });
   }
 
+  // ==================================================================
+  //  GO-LIVE: daftar periksa, privasi, CAPTCHA, akses Drive, cadangan, uji beban
+  // ==================================================================
+  const ST_G = { ok: ['circle-check', 'Siap'], warn: ['triangle-alert', 'Perlu dicek'], bad: ['circle-x', 'Wajib dibereskan'] };
+  const LBL_AKSES = { PRIVATE: 'Dibatasi', ANYONE_WITH_LINK: 'Siapa saja yang punya tautan', ANYONE: 'Publik di internet', DOMAIN_WITH_LINK: 'Domain sekolah + tautan', DOMAIN: 'Seluruh domain sekolah' };
+  let ujiJalan = false;
+
+  A.hal.golive = function (el) {
+    if (!S.keamanan) { el.innerHTML = A.skel(320); muatKeamanan(el); return; }
+    renderGolive(el);
+    if (!S._kmT || Date.now() - S._kmT > 60000) muatKeamanan(el, true);
+  };
+  function muatKeamanan(el, diam) {
+    return NC.api('keamanan.info').then(d => {
+      const pertama = !S.keamanan; S.keamanan = d; S._kmT = Date.now();
+      if (A.halSaatIni() === 'golive') { if (pertama || !$('#glDaftar')) renderGolive(el); else segarkanGolive(); }
+      return d;
+    }).catch(e => {
+      if (!S.keamanan && A.halSaatIni() === 'golive') el.innerHTML = '<div class="kartu p">' + A.kosong('wifi-off', 'Pemeriksaan gagal dimuat', e.message, '<button class="btn btn-gold" data-muat-ulang>' + ic('refresh-cw') + 'Muat ulang</button>') + '</div>';
+      if (!diam) NC.galat(e);
+    });
+  }
+  function hitungG(K) { const n = { ok: 0, warn: 0, bad: 0 }; (K.items || []).forEach(x => { n[x.status] = (n[x.status] || 0) + 1; }); return n; }
+  function skorG(K) {
+    const n = hitungG(K), tot = (K.items || []).length || 1, pct = Math.round(n.ok / tot * 100);
+    return '<div class="grid-kpi k3">' +
+      '<div class="kartu kpi" style="--c:var(--st-terima)"><div class="kpi-h"><span>Kesiapan</span><span class="kpi-ic">' + ic('rocket') + '</span></div><div class="kpi-v"><b>' + n.ok + '<span class="muted" style="font-size:.5em;font-weight:600"> / ' + tot + ' siap</span></b><span class="pill ' + (pct === 100 ? 'p-ok' : 'p-gold') + '">' + pct + '%</span></div><div class="bar-mini"><i style="width:' + pct + '%"></i></div></div>' +
+      '<div class="kartu kpi" style="--c:var(--st-tolak)"><div class="kpi-h"><span>Wajib dibereskan</span><span class="kpi-ic">' + ic('circle-x') + '</span></div><div class="kpi-v"><b>' + n.bad + '</b></div><div class="kpi-f">' + (n.bad ? 'Bereskan sebelum PPDB dibuka' : 'Tidak ada') + '</div></div>' +
+      '<div class="kartu kpi" style="--c:var(--gold)"><div class="kpi-h"><span>Perlu dicek</span><span class="kpi-ic">' + ic('triangle-alert') + '</span></div><div class="kpi-v"><b>' + n.warn + '</b></div><div class="kpi-f">Sangat disarankan</div></div></div>';
+  }
+  function daftarG(K) {
+    const urut = { bad: 0, warn: 1, ok: 2 };
+    return (K.items || []).slice().sort((a, b) => urut[a.status] - urut[b.status]).map(x => '<div class="cek-item s-' + x.status + '"><span class="ci" title="' + ST_G[x.status][1] + '">' + ic(ST_G[x.status][0]) + '</span><div class="grow"><b>' + esc(x.judul) + '</b><p>' + esc(x.detail) + '</p></div>' +
+      (x.aksi ? '<a class="btn btn-ghost btn-sm" href="' + (x.aksi.indexOf('#/') === 0 ? esc(x.aksi) : '#/golive') + '"' + (x.aksi.indexOf('#/') === 0 ? '' : ' data-ke="' + esc(x.aksi.slice(1)) + '"') + '>' + (x.status === 'ok' ? 'Lihat' : 'Bereskan') + ic('arrow-right', 'ic-sm') + '</a>' : '') + '</div>').join('');
+  }
+  function berbagiG(B) {
+    const baris = (label, b) => !b ? '' : '<div class="berbagi"><div class="grow"><b class="fs13">' + label + '</b><div class="fs13 muted" style="margin-top:4px">' + (b.galat ? esc(b.galat) :
+      'Akses umum: <span class="pill ' + (/^ANYONE/.test(b.akses) ? 'p-err' : 'p-ok') + '">' + esc(LBL_AKSES[b.akses] || b.akses) + '</span>' + (b.editor && b.editor.length ? '<br>Editor: ' + b.editor.map(esc).join(', ') : '') + (b.viewer && b.viewer.length ? '<br>Pembaca: ' + b.viewer.map(esc).join(', ') : '')) + '</div></div>' +
+      (b.url ? '<a class="btn btn-outline btn-sm" href="' + esc(b.url) + '" target="_blank" rel="noopener">Atur akses ' + ic('external-link', 'ic-sm') + '</a>' : '') + '</div>';
+    B = B || {};
+    return baris('Spreadsheet database', B.database) + baris('Folder utama aplikasi', B.root) + baris('Folder berkas pendaftar', B.berkas) || '<p class="muted fs13">Tersedia setelah backend Apps Script terpasang.</p>';
+  }
+  function cadG(C) {
+    C = C || {};
+    return (C.daftar || []).length ? '<div class="stack">' + C.daftar.slice(0, 6).map(x => '<a class="cad-item" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + ic('file-spreadsheet') + '<span class="grow"><b>' + esc(x.nama) + '</b><small>' + NC.relatif(x.waktu) + '</small></span>' + ic('external-link', 'ic-sm') + '</a>').join('') + '</div>'
+      : '<div class="info-box fs13">' + ic('info', 'ic-sm') + '<span>Belum ada cadangan. Cadangan pertama dibuat otomatis pukul 02.00, atau klik <b>Cadangkan sekarang</b>.</span></div>';
+  }
+  const latRingkas = lat => { const a = lat.slice().sort((x, y) => x - y), q = p => a.length ? Math.round(a[Math.min(a.length - 1, Math.floor(p * a.length))]) : 0; return { p50: q(0.5), p95: q(0.95), maks: a.length ? Math.round(a[a.length - 1]) : 0 }; };
+  const dtk = ms => (ms / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' dtk';
+  function ujiG(u, berjalan) {
+    if (!u) return '<div class="info-box fs13">' + ic('activity', 'ic-sm') + '<span>Belum ada hasil uji. Mulai dengan 50 pendaftar & 10 bersamaan, lalu naikkan bertahap.</span></div>';
+    const selesai = u.berhasil + u.ramai + u.gagal_lain, laju = u.durasi ? Math.round(u.berhasil / (u.durasi / 60000)) : 0;
+    let simpul = '';
+    if (!berjalan) {
+      if (u.berhasil === u.jumlah) simpul = '<p class="fs13" style="color:var(--st-terima)">' + ic('circle-check', 'ic-sm') + ' Server sanggup menerima ' + u.jumlah + ' pendaftar (' + u.paralel + ' bersamaan). 95% pendaftar menunggu ≤ ' + dtk(u.p95) + '.</p>';
+      if (u.ramai) simpul += '<p class="fs13">' + ic('triangle-alert', 'ic-sm') + ' ' + u.ramai + ' pengiriman ditolak dengan pesan <i>"Server sedang ramai"</i> (pengaman 90 pendaftaran/menit). Pendaftar cukup mengulang 1 menit kemudian; pertimbangkan membuka pendaftaran bertahap per gelombang/jalur.</p>';
+      if (u.gagal_lain) simpul += '<p class="fs13" style="color:var(--st-tolak)">' + ic('circle-x', 'ic-sm') + ' ' + u.gagal_lain + ' gagal karena hal lain' + (u.pesan ? ' (' + Object.keys(u.pesan).slice(0, 2).map(esc).join('; ') + ')' : '') + '. Biasanya batas ±30 eksekusi bersamaan Apps Script — kurangi kiriman bersamaan atau pindah ke akun Google Workspace.</p>';
+    }
+    return (berjalan ? '<div class="row between fs13"><b>Menguji… ' + selesai + ' / ' + u.jumlah + '</b><span class="muted">' + dtk(u.durasi || 0) + '</span></div><div class="bar-mini" style="margin:8px 0 14px"><i style="width:' + Math.round(selesai / u.jumlah * 100) + '%"></i></div>' : '<div class="fs12 muted" style="margin-bottom:8px">Hasil ' + (u.waktu ? NC.tglJam(u.waktu) : '') + ' · ' + u.jumlah + ' pendaftar, ' + u.paralel + ' bersamaan</div>') +
+      '<div class="uji-stat"><div><b style="color:var(--st-terima)">' + u.berhasil + '</b><small>Berhasil</small></div><div><b style="color:var(--gold-text)">' + u.ramai + '</b><small>Ditolak "ramai"</small></div><div><b style="color:var(--st-tolak)">' + u.gagal_lain + '</b><small>Gagal lain</small></div>' +
+      '<div><b>' + dtk(u.p50 || 0) + '</b><small>Median waktu</small></div><div><b>' + dtk(u.p95 || 0) + '</b><small>95% di bawah</small></div><div><b>' + laju + '</b><small>Pendaftar / menit</small></div></div>' + simpul;
+  }
+  function renderGolive(el) {
+    const K = S.keamanan, P = K.privasi || {}, C = K.captcha || {}, kontak = (S.konten && S.konten.kontak && S.konten.kontak[0]) || {};
+    let host = 'nama-sekolah.vercel.app'; try { if (S.settings.app_url) host = new URL(S.settings.app_url).host; } catch (e) { /* abaikan */ }
+    el.innerHTML = A.kepala('Portal PPDB / <b>Go-Live</b>', 'Kesiapan Go-Live', 'Periksa keamanan, privasi, cadangan, dan ketahanan server sebelum pendaftaran dibuka.', '<button class="btn btn-outline btn-sm" id="glUlang" data-sibuk="Memeriksa…">' + ic('refresh-cw') + 'Periksa ulang</button>') +
+      '<div id="glSkor">' + skorG(K) + '</div><div class="bento">' +
+      '<section class="kartu p c12"><div class="kartu-h"><div><h2>' + ic('list-checks') + 'Daftar Periksa</h2><p>Merah wajib dibereskan sebelum PPDB dibuka · kuning sangat disarankan.</p></div></div><div class="cek-list" id="glDaftar">' + daftarG(K) + '</div></section>' +
+      '<section class="kartu p c7" id="gl-privasi"><div class="kartu-h"><div><h2>' + ic('shield-check') + 'Kebijakan Privasi & Persetujuan</h2><p>Tampil di halaman <a href="./index.html#/privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>. Pendaftar wajib mencentang persetujuan sebelum mengirim formulir (UU PDP).</p></div><span class="pill ' + (P.teks ? 'p-ok">Versi sekolah' : 'p-gold">Templat bawaan') + '</span></div>' +
+      '<div class="field"><label for="glPol">Isi kebijakan</label><textarea class="textarea" id="glPol" rows="16">' + esc(P.teks || NC.templatPrivasi(S.settings, kontak)) + '</textarea><div class="help">Baris diawali <b>##</b> menjadi judul, <b>-</b> menjadi poin. Templat hanyalah titik awal — tinjau bersama pimpinan sekolah sebelum dipublikasikan.</div></div>' +
+      '<div class="row wrap between" style="align-items:flex-end"><div class="field" style="margin:0;flex:0 1 260px"><label for="glBln">Masa simpan data pendaftar yang tidak diterima (bulan)</label><input class="input" id="glBln" type="number" min="1" max="120" inputmode="numeric" value="' + esc(P.masa_simpan_bulan || '12') + '"></div>' +
+      '<div class="row wrap"><button class="btn btn-ghost btn-sm" id="glTpl" type="button">' + ic('rotate-ccw') + 'Templat</button><button class="btn btn-outline btn-sm" id="glPrev" type="button">' + ic('eye') + 'Pratinjau</button><button class="btn btn-gold btn-sm" id="glPolSimpan" data-sibuk="Menyimpan…">' + ic('save') + 'Simpan</button></div></div></section>' +
+      '<section class="kartu p c5" id="gl-captcha"><div class="kartu-h"><div><h2>' + ic('fingerprint') + 'CAPTCHA Anti-Bot</h2><p>Cloudflare Turnstile — gratis, tanpa teka-teki gambar.</p></div><span class="pill ' + (C.aktif ? 'p-ok">Aktif' : 'p-gold">Nonaktif') + '</span></div>' +
+      '<ol class="langkah fs13"><li>Masuk <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">dash.cloudflare.com</a> → menu <b>Turnstile</b> → <b>Add widget</b>.</li><li>Isi domain situs <span class="mono">' + esc(host) + '</span>, mode <b>Managed</b>.</li><li>Salin <b>Site Key</b> dan <b>Secret Key</b> ke kolom di bawah.</li></ol>' +
+      '<div class="field"><label for="glSite">Site Key (publik)</label><input class="input mono" id="glSite" autocomplete="off" value="' + esc(C.site_key || '') + '" placeholder="0x4AAAAAAA…"></div>' +
+      '<div class="field"><label for="glSec">Secret Key (rahasia)</label><div class="input-ic">' + ic('lock') + '<input class="input mono" id="glSec" type="password" autocomplete="off" placeholder="' + (C.secret_ada ? esc(C.secret_samar) + ' — kosongkan bila tetap' : 'Tempel Secret Key') + '"></div><div class="help">Disimpan di Script Properties, tidak pernah dikirim ke browser.</div></div>' +
+      '<div class="row wrap" style="justify-content:flex-end">' + (C.site_key || C.secret_ada ? '<button class="btn btn-ghost btn-sm bahaya-teks" id="glCapOff" type="button" data-sibuk="Menonaktifkan…">Nonaktifkan</button>' : '') + '<button class="btn btn-navy btn-sm" id="glCapSimpan" data-sibuk="Menyimpan…">' + ic('save') + 'Simpan CAPTCHA</button></div>' +
+      '<p class="help">Honeypot & batas laju per perangkat tetap aktif walau CAPTCHA nonaktif.</p></section>' +
+      '<section class="kartu p c6" id="gl-berbagi"><div class="kartu-h"><div><h2>' + ic('lock') + 'Akses File Google Drive</h2><p>Siapa saja yang bisa membuka data pendaftar di luar aplikasi.</p></div></div><div id="glBerbagi">' + berbagiG(K.berbagi) + '</div>' +
+      '<details class="help" style="margin-top:12px"><summary><b>Cara membatasi akses</b></summary><ol><li>Klik <b>Atur akses</b> → tombol <b>Bagikan</b>.</li><li>Pada "Akses umum" pilih <b>Dibatasi</b>.</li><li>Hapus orang yang tidak perlu, sisakan panitia inti.</li></ol><p>Gambar konten situs tetap tampil karena dibagikan per file, bukan per folder.</p></details></section>' +
+      '<section class="kartu p c6" id="gl-cadangan"><div class="kartu-h"><div><h2>' + ic('history') + 'Cadangan Database</h2><p>Otomatis setiap hari pukul 02.00 · menyimpan ' + ((K.cadangan || {}).simpan || 14) + ' salinan terbaru di folder <b>Cadangan_Database</b>.</p></div><button class="btn btn-gold btn-sm" id="glCad" data-sibuk="Mencadangkan…">' + ic('database-zap') + 'Cadangkan sekarang</button></div><div id="glCadList">' + cadG(K.cadangan) + '</div>' +
+      '<details class="help" style="margin-top:12px"><summary><b>Cara memulihkan dari cadangan</b></summary><ol><li>Buka salinan cadangan yang diinginkan dan pastikan isinya benar.</li><li>Di editor Apps Script → <b>Project Settings</b> → <b>Script Properties</b>, ganti nilai <span class="mono">SPREADSHEET_ID</span> dengan ID salinan tersebut.</li><li>Muat ulang dashboard — aplikasi langsung memakai data cadangan.</li></ol></details></section>' +
+      '<section class="kartu p c12" id="gl-uji"><div class="kartu-h"><div><h2>' + ic('activity') + 'Uji Beban Pendaftaran</h2><p>Simulasikan banyak orang mendaftar bersamaan untuk melihat kemampuan server sebelum hari pembukaan.</p></div></div>' +
+      '<div class="uji-grid"><div><div class="g2"><div class="field"><label for="ujN">Jumlah pendaftar simulasi</label><select class="select" id="ujN">' + [20, 50, 100, 200, 300].map(n => '<option' + (n === 50 ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label for="ujP">Dikirim bersamaan</label><select class="select" id="ujP">' + [5, 10, 20, 30].map(n => '<option' + (n === 10 ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></div>' +
+      '<div class="info-box fs13">' + ic('info', 'ic-sm') + '<span>Data uji ditandai <span class="mono">UJI BEBAN</span>, tanpa notifikasi WA/email, dan tidak memakan kuota periode. Jalankan <b>di luar jam pendaftaran</b> karena uji ikut memakai batas 90 pendaftaran/menit.</span></div>' +
+      '<div class="row wrap" style="margin-top:12px"><button class="btn btn-gold" id="ujMulai">' + ic('rocket') + 'Mulai uji</button><button class="btn btn-ghost" id="ujBersih" data-sibuk="Membersihkan…">' + ic('trash-2') + 'Bersihkan data uji</button></div></div>' +
+      '<div id="ujHasil">' + ujiG(K.uji) + '</div></div></section></div>';
+    el.onclick = e => klikGolive(e, el);
+  }
+  function segarkanGolive() {
+    const K = S.keamanan;
+    if ($('#glSkor')) $('#glSkor').innerHTML = skorG(K);
+    if ($('#glDaftar')) $('#glDaftar').innerHTML = daftarG(K);
+    if ($('#glBerbagi')) $('#glBerbagi').innerHTML = berbagiG(K.berbagi);
+    if ($('#glCadList')) $('#glCadList').innerHTML = cadG(K.cadangan);
+    if ($('#ujHasil') && !ujiJalan) $('#ujHasil').innerHTML = ujiG(K.uji);
+  }
+  function tandaiItem(id, status, detail) { const x = (S.keamanan.items || []).find(i => i.id === id); if (x) { x.status = status; if (detail) x.detail = detail; } segarkanGolive(); }
+  async function klikGolive(e, el) {
+    if (A.halSaatIni() !== 'golive') return;
+    const ke = e.target.closest('[data-ke]');
+    if (ke) { e.preventDefault(); const t = $('#gl-' + ke.dataset.ke); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const b = e.target.closest('button[id]'); if (!b) return;
+    const K = S.keamanan;
+    if (b.id === 'glUlang') NC.sibuk(b, () => muatKeamanan(el));
+    else if (b.id === 'glTpl') {
+      if ($('#glPol').value.trim() && !await NC.konfirmasi({ judul: 'Ganti dengan templat?', pesan: 'Isi kebijakan saat ini akan diganti templat bawaan (belum tersimpan sampai Anda klik Simpan).', ok: 'Ganti' })) return;
+      $('#glPol').value = NC.templatPrivasi(Object.assign({}, S.settings, { masa_simpan_bulan: val(el, '#glBln') }), (S.konten && S.konten.kontak && S.konten.kontak[0]) || {});
+    } else if (b.id === 'glPrev') NC.dialog({ judul: 'Pratinjau Kebijakan Privasi', cls: 'lebar', ikon: 'eye', isi: '<div class="privasi">' + NC.privasiHtml($('#glPol').value) + '</div>', kaki: '<button class="btn btn-gold" data-tutup>Tutup</button>' });
+    else if (b.id === 'glPolSimpan') NC.sibuk(b, async () => {
+      const teks = $('#glPol').value.trim(), bln = val(el, '#glBln');
+      if (teks.length < 200) { NC.toast('warn', 'Kebijakan terlalu singkat', 'Lengkapi isi kebijakan privasi (minimal 200 karakter).'); return; }
+      if (!/^\d{1,3}$/.test(bln) || +bln < 1 || +bln > 120) { NC.toast('warn', 'Masa simpan tidak valid', 'Isi angka 1–120 bulan.'); return; }
+      try {
+        S.settings = await NC.api('pengaturan.simpan', { data: { kebijakan_privasi: teks, masa_simpan_bulan: bln } });
+        K.privasi = { teks, diperbarui: S.settings.privasi_diperbarui, masa_simpan_bulan: bln };
+        const pill = $('#gl-privasi .kartu-h > .pill'); if (pill) { pill.className = 'pill p-ok'; pill.textContent = 'Versi sekolah'; }
+        tandaiItem('privasi', 'ok', 'Versi sekolah aktif (diperbarui ' + (S.settings.privasi_diperbarui || 'hari ini') + '). Pendaftar wajib mencentang persetujuan.');
+        NC.toast('ok', 'Kebijakan privasi disimpan', 'Langsung tampil di situs publik.');
+      } catch (er) { NC.galat(er); }
+    });
+    else if (b.id === 'glCapSimpan') NC.sibuk(b, async () => {
+      const site = val(el, '#glSite'), sec = val(el, '#glSec');
+      if (!site && !sec) { NC.toast('warn', 'Isi Site Key / Secret Key', 'Salin dari dashboard Cloudflare Turnstile.'); return; }
+      try {
+        K.captcha = await NC.api('captcha.simpan', { site_key: site || '__HAPUS__', secret: sec });
+        S.settings.turnstile_site_key = K.captcha.site_key; renderGolive(el); $('#gl-captcha').scrollIntoView({ block: 'center' });
+        tandaiItem('captcha', K.captcha.aktif ? 'ok' : 'warn', K.captcha.aktif ? 'Cloudflare Turnstile aktif. Honeypot & batas laju juga aktif.' : 'Belum lengkap — isi Site Key dan Secret Key.');
+        NC.toast('ok', K.captcha.aktif ? 'CAPTCHA aktif' : 'CAPTCHA disimpan', K.captcha.aktif ? 'Formulir publik kini meminta verifikasi "bukan robot".' : 'Lengkapi kedua kunci untuk mengaktifkan.');
+      } catch (er) { NC.galat(er); }
+    });
+    else if (b.id === 'glCapOff') {
+      if (!await NC.konfirmasi({ judul: 'Nonaktifkan CAPTCHA?', pesan: 'Site Key dan Secret Key dihapus. Formulir tetap dilindungi honeypot & batas laju.', ok: 'Nonaktifkan', bahaya: true })) return;
+      NC.sibuk(b, async () => { try { K.captcha = await NC.api('captcha.simpan', { site_key: '__HAPUS__', secret: '__HAPUS__' }); S.settings.turnstile_site_key = ''; renderGolive(el); tandaiItem('captcha', 'warn', 'Belum aktif — hanya honeypot & batas laju.'); NC.toast('ok', 'CAPTCHA dinonaktifkan'); } catch (er) { NC.galat(er); } });
+    } else if (b.id === 'glCad') NC.sibuk(b, async () => {
+      try {
+        const r = await NC.api('cadangan.buat', {}, { timeout: 180000 });
+        K.cadangan = Object.assign(K.cadangan || {}, { terakhir: r.terakhir, daftar: r.daftar });
+        tandaiItem('cadangan', 'ok', 'Terakhir ' + NC.tglJam(r.terakhir) + '.');
+        NC.toast('ok', 'Cadangan dibuat', r.baru.nama);
+      } catch (er) { NC.galat(er); }
+    });
+    else if (b.id === 'ujMulai') jalankanUji(el, b);
+    else if (b.id === 'ujBersih') {
+      if (!await NC.konfirmasi({ judul: 'Bersihkan data uji?', pesan: 'Semua pendaftar bertanda UJI BEBAN beserta berkas ujinya akan dihapus.', ok: 'Bersihkan', bahaya: true })) return;
+      NC.sibuk(b, async () => {
+        try {
+          const r = await NC.api('uji.bersihkan', {}, { timeout: 330000 });
+          const bt = await NC.api('admin.boot'); S.pendaftar = bt.pendaftar || []; S.periode = bt.periode || S.periode; S.dummy = null;
+          NC.toast('ok', 'Data uji dibersihkan', r.dihapus + ' pendaftar uji & ' + r.file + ' berkas dihapus.'); muatKeamanan(el, true);
+        } catch (er) { NC.galat(er); }
+      });
+    }
+  }
+  async function jalankanUji(el, btn) {
+    if (ujiJalan) return;
+    const N = +val(el, '#ujN'), P = +val(el, '#ujP');
+    if (!await NC.konfirmasi({ judul: 'Mulai uji beban?', html: '<b>' + N + '</b> pendaftaran uji akan dikirim, <b>' + P + '</b> sekaligus. Jangan tutup halaman ini sampai selesai. Data uji bisa dibersihkan sesudahnya.', ok: 'Mulai uji' })) return;
+    ujiJalan = true; btn.disabled = true; btn.innerHTML = ic('loader-circle', 'spin') + 'Menguji…';
+    const run = Date.now().toString(36), lat = [], u = { jumlah: N, paralel: P, berhasil: 0, ramai: 0, gagal_lain: 0, pesan: {} }, t0 = performance.now();
+    let i = 0;
+    const tampil = () => { const box = $('#ujHasil'); if (box) box.innerHTML = ujiG(Object.assign({}, u, latRingkas(lat), { durasi: performance.now() - t0 }), true); };
+    const pekerja = async () => {
+      while (i < N) {
+        const k = i++, t = performance.now();
+        try { await NC.api('uji.daftar', {}, { reqId: 'uji-' + run + '-' + k, timeout: 120000 }); u.berhasil++; lat.push(performance.now() - t); }
+        catch (er) { if (er.kode === 'BATAS') u.ramai++; else { u.gagal_lain++; u.pesan[er.message] = (u.pesan[er.message] || 0) + 1; } }
+        tampil();
+      }
+    };
+    tampil();
+    try { await Promise.all(Array.from({ length: Math.min(P, N) }, pekerja)); }
+    finally { ujiJalan = false; btn.disabled = false; btn.innerHTML = ic('rocket') + 'Mulai uji'; }
+    const akhir = Object.assign({ jumlah: N, paralel: P, berhasil: u.berhasil, ramai: u.ramai, gagal_lain: u.gagal_lain, durasi: Math.round(performance.now() - t0) }, latRingkas(lat));
+    try { S.keamanan.uji = Object.assign(await NC.api('uji.catat', akhir), { pesan: u.pesan }); } catch (er) { S.keamanan.uji = Object.assign({ waktu: new Date().toISOString(), pesan: u.pesan }, akhir); }
+    if ($('#ujHasil')) $('#ujHasil').innerHTML = ujiG(S.keamanan.uji);
+    tandaiItem('uji', u.berhasil >= N * 0.6 ? 'ok' : 'warn', 'Terakhir: ' + u.berhasil + '/' + N + ' berhasil, p95 ' + dtk(akhir.p95) + '.');
+    NC.toast(u.gagal_lain ? 'warn' : 'ok', 'Uji beban selesai', u.berhasil + ' dari ' + N + ' berhasil. Jangan lupa bersihkan data uji.');
+  }
+
   document.dispatchEvent(new Event('adm-modul-siap'));
 })();

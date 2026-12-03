@@ -6,7 +6,7 @@
   'use strict';
   const URL_API = (typeof GAS_URL !== 'undefined' ? String(GAS_URL) : '').trim();
   const DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec/.test(URL_API);
-  const NC = window.NC = { demo: DEMO, versi: '1.1.1' };
+  const NC = window.NC = { demo: DEMO, versi: '1.2.0' };
   const $ = NC.$ = (s, r) => (r || document).querySelector(s);
   NC.$$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const ls = NC.ls = {
@@ -23,7 +23,7 @@
   // ------------------------------------------------------------------------
   class GalatAPI extends Error { constructor(m, kode) { super(m); this.kode = kode || 'ERROR'; } }
   NC.GalatAPI = GalatAPI;
-  const BACA = /^(ping|public\.|auth\.config|admin\.boot|batch|konten\.all|periode\.list|form\.get|pendaftar\.list|berkas\.ambil|laporan\.excel|notif\.(cfg|template|log)$|pengaturan\.get|dummy\.ringkasan|pengguna\.list|audit\.list|darurat\.info|migrasi\.pindai|ppdb\.cek|notif\.proses)/;
+  const BACA = /^(ping|public\.|auth\.config|admin\.boot|batch|konten\.all|periode\.list|form\.get|pendaftar\.list|berkas\.ambil|laporan\.excel|notif\.(cfg|template|log)$|pengaturan\.get|dummy\.ringkasan|pengguna\.list|audit\.list|darurat\.info|migrasi\.pindai|ppdb\.cek|notif\.proses|keamanan\.info)/;
   const GET_OK = ['ping', 'public.boot', 'public.form', 'auth.config'];
   const inflight = {};
   let epoch = 0;
@@ -130,7 +130,7 @@
   NC.paragraf = s => NC.esc(s).split(/\n{2,}/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
   NC.debounce = (fn, ms) => { let t; return function () { clearTimeout(t); const a = arguments; t = setTimeout(() => fn.apply(this, a), ms || 250); }; };
   NC.thumb = (id, w) => !id ? '' : /^(https?:|data:|blob:)/.test(id) ? id : 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (w || 800);
-  NC.img = (id, alt, w, cls) => id ? '<img src="' + NC.esc(NC.thumb(id, w)) + '" alt="' + NC.esc(alt || '') + '" loading="lazy" decoding="async" class="' + (cls || '') + '" onerror="this.classList.add(\'lazy-err\')">' : '';
+  NC.img = (id, alt, w, cls) => id ? '<img src="' + NC.esc(NC.thumb(id, w)) + '" alt="' + NC.esc(alt || '') + '" loading="lazy" decoding="async" class="' + (cls || '') + '">' : '';
   const fmtRp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
   NC.rp = n => fmtRp.format(Number(n) || 0);
   NC.angka = n => new Intl.NumberFormat('id-ID').format(Number(n) || 0);
@@ -381,5 +381,65 @@
       });
       return o;
     }
+  };
+
+  // ------------------------------------------------------------------------
+  //  CSP-AMAN: tanpa handler inline (onclick/onerror) — semua lewat delegasi
+  // ------------------------------------------------------------------------
+  document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG') t.classList.add('lazy-err'); }, true);
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-muat-ulang]')) location.reload(); });
+
+  // ------------------------------------------------------------------------
+  //  KEBIJAKAN PRIVASI — templat bawaan (UU PDP No. 27/2022) & perender aman
+  // ------------------------------------------------------------------------
+  /** Templat awal yang WAJIB ditinjau sekolah. s = settings, k = kontak. */
+  NC.templatPrivasi = function (s, k) {
+    s = s || {}; k = k || {};
+    const nama = s.nama_sekolah || 'Sekolah', bln = s.masa_simpan_bulan || '12';
+    const kontak = [k.alamat, k.telepon ? 'Telp. ' + k.telepon : '', k.email ? 'Email ' + k.email : '', s.wa_admin ? 'WhatsApp ' + s.wa_admin : ''].filter(Boolean).join(' · ') || 'kontak resmi sekolah';
+    return [
+      'Kebijakan ini menjelaskan bagaimana ' + nama + ' mengumpulkan, menggunakan, menyimpan, dan melindungi data pribadi calon peserta didik serta orang tua/wali dalam Penerimaan Peserta Didik Baru (PPDB) daring, sesuai Undang-Undang No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.',
+      '## 1. Pengendali data',
+      nama + ' bertindak sebagai pengendali data pribadi. Kontak: ' + kontak + '.',
+      '## 2. Data yang kami kumpulkan',
+      '- Identitas calon peserta didik: nama, NISN/NIK, tempat dan tanggal lahir, jenis kelamin, alamat, asal sekolah.',
+      '- Data orang tua/wali: nama, nomor WhatsApp, dan alamat email.',
+      '- Dokumen pendukung sesuai formulir, misalnya pas foto, kartu keluarga, akta kelahiran, atau rapor.',
+      '- Data teknis seperlunya untuk keamanan (misalnya pencegahan pengiriman otomatis/spam).',
+      '## 3. Tujuan penggunaan',
+      '- Memproses, memverifikasi, dan menyeleksi pendaftaran PPDB.',
+      '- Mengirim informasi status pendaftaran melalui email dan/atau WhatsApp.',
+      '- Administrasi daftar ulang dan pelaporan wajib ke instansi pendidikan bila calon peserta didik diterima.',
+      'Data tidak dijual dan tidak digunakan untuk iklan.',
+      '## 4. Dasar pemrosesan',
+      'Pemrosesan dilakukan atas persetujuan yang diberikan orang tua/wali saat mengirim formulir, karena data calon peserta didik termasuk data anak.',
+      '## 5. Penyimpanan dan keamanan',
+      'Data disimpan pada layanan Google (Google Sheets dan Google Drive) milik sekolah dan hanya dapat diakses panitia PPDB yang berwenang. Koneksi dilindungi HTTPS, akses admin memakai akun terverifikasi, dan setiap perubahan dicatat dalam log audit.',
+      '## 6. Masa penyimpanan',
+      'Data pendaftar yang tidak diterima dihapus paling lambat ' + bln + ' bulan setelah PPDB berakhir. Data pendaftar yang diterima menjadi bagian arsip peserta didik sekolah.',
+      '## 7. Pihak lain yang terlibat',
+      'Kami menggunakan penyedia layanan untuk menyimpan data dan mengirim notifikasi (Google, penyedia gateway WhatsApp, dan layanan verifikasi anti-bot). Data hanya dibagikan kepada pihak lain bila diwajibkan peraturan perundang-undangan.',
+      '## 8. Hak Anda',
+      '- Mengakses dan meminta salinan data pribadi.',
+      '- Memperbaiki data yang keliru.',
+      '- Meminta penghapusan data atau menarik persetujuan (pendaftaran yang sedang berjalan dapat dibatalkan).',
+      'Ajukan permintaan melalui ' + kontak + '. Kami menanggapi paling lambat 3 × 24 jam pada hari kerja.',
+      '## 9. Perubahan kebijakan',
+      'Kebijakan ini dapat diperbarui sewaktu-waktu. Tanggal pembaruan terakhir tercantum di halaman ini.'
+    ].join('\n\n').replace(/\n\n- /g, '\n- ');
+  };
+  /** Teks sederhana → HTML aman: "## " judul, "- " poin, baris kosong = paragraf. */
+  NC.privasiHtml = function (teks) {
+    const out = []; let li = [];
+    const tutupLi = () => { if (li.length) { out.push('<ul>' + li.join('') + '</ul>'); li = []; } };
+    String(teks || '').replace(/\r/g, '').split(/\n/).forEach(baris => {
+      const b = baris.trim();
+      if (!b) { tutupLi(); return; }
+      if (/^#{1,3}\s+/.test(b)) { tutupLi(); out.push('<h2>' + NC.esc(b.replace(/^#{1,3}\s+/, '')) + '</h2>'); }
+      else if (/^[-•*]\s+/.test(b)) li.push('<li>' + NC.esc(b.replace(/^[-•*]\s+/, '')) + '</li>');
+      else { tutupLi(); out.push('<p>' + NC.esc(b) + '</p>'); }
+    });
+    tutupLi();
+    return out.join('');
   };
 })();

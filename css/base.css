@@ -194,3 +194,10 @@ body.kunci-scroll { overflow: hidden; }
 .g2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
 .thumb-ph { display: grid; place-items: center; background: linear-gradient(135deg, var(--navy), #2C5282); color: rgba(255, 255, 255, .7); }
 img.lazy-err { opacity: 0; }
+
+/* v1.2 — teks Kebijakan Privasi (situs publik & pratinjau admin) */
+.privasi { line-height: 1.7; font-size: 15.5px; }
+.privasi h2 { font-size: 18px; margin: 26px 0 8px; }
+.privasi h2:first-child { margin-top: 0; }
+.privasi p { margin: 0 0 12px; }
+.privasi ul { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; }

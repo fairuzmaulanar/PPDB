@@ -341,3 +341,47 @@ tr.diseret { opacity: .4; }
 .log-item > * { min-width: 0; }
 @media (max-width: 600px) { #isi .log-item b, #isi .log-item small { overflow-wrap: anywhere; } }
 @media (max-width: 380px) { #isi .row.wrap > .input-ic.grow { min-width: 0 !important; flex-basis: 100%; } }
+
+/* ==========================================================================
+   v1.2 — Halaman Go-Live (daftar periksa, privasi, CAPTCHA, Drive, cadangan, uji beban)
+   ========================================================================== */
+.cek-list { display: grid; gap: 10px; }
+@media (min-width: 1100px) { .cek-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cek-item { --c: var(--muted); display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); min-width: 0; }
+.cek-item > * { min-width: 0; }
+.cek-item.s-ok { --c: var(--st-terima); }
+.cek-item.s-warn { --c: var(--gold-text); }
+.cek-item.s-bad { --c: var(--st-tolak); border-color: color-mix(in srgb, var(--st-tolak) 45%, var(--border)); }
+.cek-item .ci { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.cek-item b { display: block; font-size: 14.5px; }
+.cek-item p { margin: 2px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.cek-item > .btn { flex: none; align-self: center; }
+.bahaya-teks { color: var(--st-tolak) !important; }
+.hapus-data { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; justify-content: space-between; margin-top: 16px; padding: 12px 14px; border: 1px dashed color-mix(in srgb, var(--st-tolak) 45%, var(--border)); border-radius: 12px; }
+.hapus-data > div { flex: 1 1 220px; min-width: 0; }
+.hapus-data b { font-size: 13.5px; }
+.hapus-data p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.berbagi { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; padding: 12px 0; border-bottom: 1px dashed var(--border); }
+.berbagi:last-child { border-bottom: 0; }
+.berbagi > .grow { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.berbagi .pill { white-space: normal; }
+.cad-item { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: var(--text); text-decoration: none; min-width: 0; }
+.cad-item:hover { background: var(--surface-3); }
+.cad-item .grow { min-width: 0; }
+.cad-item b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cad-item small { color: var(--muted); font-size: 12px; }
+.langkah { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 4px; color: var(--muted); }
+.langkah a { color: var(--gold-text); }
+.info-box { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); line-height: 1.5; }
+.info-box .ic { flex: none; margin-top: 2px; }
+.uji-grid { display: grid; gap: 18px; }
+@media (min-width: 900px) { .uji-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.uji-stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.uji-stat > div { padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); min-width: 0; }
+.uji-stat b { display: block; font-size: 20px; font-family: var(--font-h); }
+.uji-stat small { color: var(--muted); font-size: 12px; }
+#ujHasil p { margin: 8px 0 0; line-height: 1.55; }
+details.help summary { cursor: pointer; }
+details.help ol { margin: 8px 0 6px; padding-left: 18px; display: grid; gap: 4px; }
+dialog .privasi { font-size: 14.5px; }
+@media (max-width: 600px) { .cek-item { flex-wrap: wrap; } .cek-item > .grow { flex: 1 1 calc(100% - 46px); } .cek-item > .btn { margin: -4px 0 0 46px; padding-left: 0; } }

@@ -8,7 +8,7 @@
   const KUNCI = 'nc_demo_db_v1';
   const STATUS = ['Baru', 'Diverifikasi', 'Diterima', 'Ditolak', 'Cadangan'];
   const KONTEN = { hero: 'Hero', profil: 'Profil', prestasi: 'Prestasi', fasilitas: 'Fasilitas', berita: 'Berita', kegiatan: 'Kegiatan', biaya: 'Biaya', kontak: 'Kontak' };
-  const PUB = ['nama_sekolah', 'singkatan', 'tagline', 'deskripsi', 'logo_id', 'warna_primer', 'warna_aksen', 'mode_default', 'jenjang', 'akreditasi', 'npsn', 'wa_admin', 'stat_siswa', 'stat_guru', 'stat_prestasi', 'keunggulan'];
+  const PUB = ['nama_sekolah', 'singkatan', 'tagline', 'deskripsi', 'logo_id', 'warna_primer', 'warna_aksen', 'mode_default', 'jenjang', 'akreditasi', 'npsn', 'wa_admin', 'stat_siswa', 'stat_guru', 'stat_prestasi', 'keunggulan', 'kebijakan_privasi', 'privasi_diperbarui', 'masa_simpan_bulan', 'turnstile_site_key'];
   const pad = n => String(n).padStart(2, '0');
   const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00+07:00';
   const tgl = off => { const d = new Date(Date.now() + off * 864e5); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
@@ -84,7 +84,7 @@
   }
   const samar = v => !v ? '' : v.length <= 8 ? '••••••' : v.slice(0, 4) + '••••••' + v.slice(-3);
   const sesi = t => { const m = /^DEMO:(.+)$/.exec(t || ''); if (!m) return null; if (m[1] === 'darurat') return { email: 'darurat', role: 'superadmin', nama: 'Akses Darurat', darurat: true }; const u = DB.Pengguna.find(x => x.email === m[1]); return u && b(u.aktif) ? { email: u.email, role: u.role, nama: u.nama } : null; };
-  const SUPER = /^(konten\.|periode\.|form\.|pendaftar\.|berkas\.|laporan\.|notif\.(cfg|uji|template|log|ulang)|darurat\.|migrasi\.)/;
+  const SUPER = /^(konten\.|periode\.|form\.|pendaftar\.|berkas\.|laporan\.|notif\.(cfg|uji|template|log|ulang)|darurat\.|migrasi\.|keamanan\.|captcha\.|cadangan\.|uji\.)/;
   const LOGIN = /^(admin\.boot|upload\.|pengaturan\.|dummy\.|pengguna\.|audit\.|auth\.keluar|batch)/;
 
   function boot(s) {
@@ -118,6 +118,8 @@
     },
     'public.form': () => { const p = ppdb(); if (!p.buka) return { buka: false, berikutnya: p.berikutnya }; const f = form(p.periode.id); return { buka: true, periode: p.periode, versi: f.versi, fields: f.fields }; },
     'ppdb.daftar': (d) => {
+      if (String(d.hp || '').trim()) err('VALIDASI', 'Pengiriman ditolak. Muat ulang halaman lalu coba lagi.');
+      if (d.persetujuan !== true) err('VALIDASI', 'Centang persetujuan Kebijakan Privasi sebelum mengirim pendaftaran.');
       const p = ppdb(); if (!p.buka) err('DITUTUP', 'Pendaftaran sedang ditutup.');
       const j = d.jawaban || {}, f = form(p.periode.id).fields;
       const kurang = f.filter(x => x.wajib && (x.tipe === 'file' ? !(d.berkas || {})[x.kunci] : !String(j[x.kunci] || '').trim()));
@@ -137,7 +139,7 @@
       return h.slice(0, 5).map(r => ({ token: r.token, nama: r.nama.split(/\s+/).map(w => w.slice(0, 2) + '*'.repeat(Math.max(1, Math.min(w.length - 2, 5)))).join(' '), status: r.status, catatan: r.catatan, periode: per[r.periode_id] || '', tanggal_daftar: r.tanggal_daftar, diperbarui_pada: r.diperbarui_pada }));
     },
     'notif.proses': () => ({ diproses: 0 }),
-    'batch': (d, s) => (d.calls || []).slice(0, 8).map(c => { try { return { success: true, data: jalan(c.action, c.data || {}, s) }; } catch (e) { return { success: false, message: e.message }; } }),
+    'batch': (d, s) => Promise.all((d.calls || []).slice(0, 8).map(async c => { try { return { success: true, data: await jalan(c.action, c.data || {}, s) }; } catch (e) { return { success: false, message: e.message }; } })),
     'konten.all': () => { const o = {}; Object.keys(KONTEN).forEach(k => { o[k] = k === 'berita' ? DB.Berita.slice().sort((a, b) => b.tanggal.localeCompare(a.tanggal)) : urut(DB[KONTEN[k]]); }); return salin(o); },
     'konten.simpan': (d, s) => {
       const n = KONTEN[d.section]; if (!n) err('VALIDASI', 'Section tidak dikenal.');
@@ -197,7 +199,7 @@
     'notif.log': (d) => DB.Notifikasi_Log.slice().reverse().filter(x => (!d.status || x.status === d.status) && (!d.kanal || x.kanal === d.kanal)).slice(0, 300).map(x => Object.assign({}, x, { cuplikan: String(x.pesan || '').slice(0, 140) })),
     'notif.ulang': (d, s) => { let n = 0; DB.Notifikasi_Log.forEach(x => { if (x.status === 'Gagal' && (!d.ids || !d.ids.length || d.ids.includes(x.id))) { n++; const ok = x.kanal === 'email' || !!DB.props.FONNTE_TOKEN; x.status = ok ? 'Terkirim' : 'Gagal'; x.percobaan_ke = '1'; x.pesan_error = ok ? '' : 'Token Fonnte belum diatur'; x.dikirim_pada = ok ? now() : ''; } }); audit(s, 'ULANG_NOTIFIKASI', 'Notifikasi_Log', { diproses: n }); simpan(); return { diproses: n, log: H['notif.log']({}) }; },
     'pengaturan.get': () => ({ settings: salin(set()), info: { versi: '1.0.0-demo', spreadsheet_url: '', folder_url: '', zona_waktu: 'Asia/Jakarta' } }),
-    'pengaturan.simpan': (d, s) => { const x = d.data || {}; ['warna_primer', 'warna_aksen'].forEach(k => { if (x[k] && !/^#[0-9a-fA-F]{6}$/.test(x[k])) err('VALIDASI', 'Format warna harus HEX, contoh #1E3A5F.'); }); PUB.concat(['app_url']).forEach(k => { if (x[k] !== undefined) set()[k] = typeof x[k] === 'object' ? JSON.stringify(x[k]) : String(x[k]); }); audit(s, 'UBAH_PENGATURAN', 'Pengaturan', { kunci: Object.keys(x) }); simpan(); return salin(set()); },
+    'pengaturan.simpan': (d, s) => { const x = d.data || {}; ['warna_primer', 'warna_aksen'].forEach(k => { if (x[k] && !/^#[0-9a-fA-F]{6}$/.test(x[k])) err('VALIDASI', 'Format warna harus HEX, contoh #1E3A5F.'); }); if (x.masa_simpan_bulan !== undefined && x.masa_simpan_bulan !== '' && !/^\d{1,3}$/.test(x.masa_simpan_bulan)) err('VALIDASI', 'Masa simpan data harus berupa angka bulan (1–120).'); if (x.kebijakan_privasi !== undefined && x.kebijakan_privasi !== (set().kebijakan_privasi || '')) set().privasi_diperbarui = tgl(0); PUB.filter(k => k !== 'turnstile_site_key' && k !== 'privasi_diperbarui').concat(['app_url']).forEach(k => { if (x[k] !== undefined) set()[k] = typeof x[k] === 'object' ? JSON.stringify(x[k]) : String(x[k]); }); audit(s, 'UBAH_PENGATURAN', 'Pengaturan', { kunci: Object.keys(x) }); simpan(); return salin(set()); },
     'dummy.ringkasan': () => { const o = { sheet: {}, total: 0, file: 0, status: set().status_dummy }; ['Hero', 'Profil', 'Prestasi', 'Fasilitas', 'Berita', 'Kegiatan', 'Biaya', 'Kontak', 'Periode_PPDB', 'Form_Schema', 'Pendaftar', 'Notifikasi_Log'].forEach(n => { const c = DB[n].filter(r => b(r.is_dummy)); o.sheet[n] = c.length; o.total += c.length; o.file += c.filter(r => r.gambar_id).length; }); return o; },
     'dummy.hapus': (d, s) => { if (d.konfirmasi !== 'HAPUS') err('VALIDASI', 'Konfirmasi tidak valid.'); const h = H['dummy.ringkasan'](); Object.keys(h.sheet).forEach(n => { DB[n] = DB[n].filter(r => !b(r.is_dummy)); }); set().status_dummy = 'dihapus'; audit(s, 'HAPUS_DUMMY', 'Semua Sheet', h); simpan(); return h; },
     'pengguna.list': () => DB.Pengguna.map(u => Object.assign({}, u, { aktif: b(u.aktif) })),
@@ -216,17 +218,70 @@
     'darurat.info': () => ({ user: 'darurat', terkonfigurasi: true, algoritma: 'HMAC-SHA256 ×300 + salt', terkunci_sampai: DB.props.DARURAT_KUNCI, gagal: DB.props.DARURAT_GAGAL, diubah_pada: DB.props.darurat_diubah, client_id_ada: false, sesi_jam: 12 }),
     'darurat.rotasi': (d, s) => { DB.props.darurat_sandi = 'Demo-' + Math.random().toString(36).slice(2, 12); DB.props.darurat_diubah = now(); audit(s, 'ROTASI_DARURAT', 'Akses Darurat', ''); simpan(); return { user: 'darurat', sandi: DB.props.darurat_sandi, catatan: 'Sandi hanya ditampilkan sekali. Simpan di tempat aman.' }; },
     'migrasi.pindai': () => err('VALIDASI', 'Migrasi antarspreadsheet hanya tersedia setelah backend Apps Script terpasang.'),
-    'migrasi.jalankan': () => err('VALIDASI', 'Migrasi antarspreadsheet hanya tersedia setelah backend Apps Script terpasang.')
+    'migrasi.jalankan': () => err('VALIDASI', 'Migrasi antarspreadsheet hanya tersedia setelah backend Apps Script terpasang.'),
+    // ---- v1.2: keamanan & kesiapan go-live (tiruan) ----
+    'keamanan.info': () => {
+      const st = set(), P = DB.props, nd = H['dummy.ringkasan']().total, cap = H['captcha.info'](), uji = P.uji || null, cadT = P.cadangan_terakhir || '';
+      const jam = cadT ? (Date.now() - Date.parse(cadT)) / 3600e3 : null;
+      const items = [
+        { id: 'akun', judul: 'Akun pemilik sistem', status: 'warn', aksi: '', detail: 'Mode demo. Setelah dipasang, periksa apakah sistem berjalan di akun Google Workspace milik sekolah (bukan Gmail pribadi).' },
+        { id: 'dummy', judul: 'Data contoh (dummy) dibersihkan', status: nd ? 'bad' : 'ok', aksi: '#/pengaturan', detail: nd ? nd + ' baris data contoh masih ada (termasuk gambar contoh acak). Hapus di Setelan → Zona Berbahaya.' : 'Tidak ada data contoh.' },
+        { id: 'privasi', judul: 'Kebijakan privasi & persetujuan', status: st.kebijakan_privasi ? 'ok' : 'warn', aksi: '#privasi', detail: st.kebijakan_privasi ? 'Versi sekolah aktif (diperbarui ' + (st.privasi_diperbarui || '—') + '). Pendaftar wajib mencentang persetujuan.' : 'Masih memakai templat bawaan. Tinjau, sesuaikan, lalu simpan versi sekolah.' },
+        { id: 'captcha', judul: 'CAPTCHA anti-bot di formulir', status: cap.aktif ? 'ok' : 'warn', aksi: '#captcha', detail: cap.aktif ? 'Cloudflare Turnstile aktif. Honeypot & batas laju juga aktif.' : 'Belum aktif — hanya honeypot & batas laju. Isi Site Key & Secret Key Turnstile.' },
+        { id: 'berbagi_db', judul: 'Akses spreadsheet database', status: 'ok', aksi: '#berbagi', detail: 'Mode demo: data tersimpan di browser ini saja.' },
+        { id: 'berbagi_berkas', judul: 'Akses folder berkas pendaftar', status: 'ok', aksi: '#berbagi', detail: 'Mode demo: tidak ada berkas asli.' },
+        { id: 'cadangan', judul: 'Cadangan database', status: jam === null || jam > 36 ? 'warn' : 'ok', aksi: '#cadangan', detail: jam === null ? 'Belum ada cadangan. Cadangan otomatis berjalan tiap pukul 02.00, atau buat sekarang.' : 'Terakhir ' + cadT.slice(0, 16).replace('T', ' ') + '.' },
+        { id: 'trigger', judul: 'Trigger otomatis', status: 'ok', aksi: '', detail: 'Terpasang: prosesAntrianNotif, pemeliharaanHarian.' },
+        { id: 'google', judul: 'Login Google untuk admin', status: 'warn', aksi: '', detail: 'GOOGLE_CLIENT_ID diisi setelah backend terpasang.' },
+        { id: 'url', judul: 'URL situs publik', status: st.app_url ? 'ok' : 'warn', aksi: '#/pengaturan', detail: st.app_url || 'Belum diisi. Tautan cek status di email/WA belum lengkap.' },
+        { id: 'ppdb', judul: 'Periode & formulir PPDB', status: 'ok', aksi: '#/periode', detail: DB.Periode_PPDB.length + ' periode tercatat, formulir sudah dirancang.' },
+        { id: 'notif', judul: 'Notifikasi WA / email', status: b(st.notif_wa_aktif) || b(st.notif_email_aktif) ? 'ok' : 'warn', aksi: '#/notifikasi', detail: 'WhatsApp ' + (b(st.notif_wa_aktif) && P.FONNTE_TOKEN ? 'aktif' : 'nonaktif') + ' · Email ' + (b(st.notif_email_aktif) ? 'aktif' : 'nonaktif') + ' · sisa kuota email hari ini: 100' },
+        { id: 'uji', judul: 'Uji beban sebelum pembukaan', status: uji ? (uji.berhasil >= uji.jumlah * 0.6 ? 'ok' : 'warn') : 'warn', aksi: '#uji', detail: uji ? 'Terakhir ' + uji.waktu.slice(0, 16).replace('T', ' ') + ': ' + uji.berhasil + '/' + uji.jumlah + ' berhasil, p95 ' + (uji.p95 / 1000).toFixed(1) + ' dtk.' : 'Belum pernah diuji.' }
+      ];
+      const f = (n, ak) => ({ akses: ak || 'PRIVATE', izin: 'NONE', pemilik: 'superadmin@demo.sch.id', url: '', editor: [], viewer: [] });
+      return { items, pemilik: 'superadmin@demo.sch.id', kuota_email: 100, captcha: cap, berbagi: { database: f(), root: f(), berkas: f() }, cadangan: { terakhir: cadT, simpan: 14, daftar: (P.cadangan || []).slice(0, 30) }, privasi: { teks: st.kebijakan_privasi || '', diperbarui: st.privasi_diperbarui || '', masa_simpan_bulan: st.masa_simpan_bulan || '' }, uji };
+    },
+    'captcha.info': () => { const k = DB.props.turnstile_secret || '', sk = set().turnstile_site_key || ''; return { site_key: sk, secret_ada: !!k, secret_samar: samar(k), aktif: !!(k && sk) }; },
+    'captcha.simpan': (d, s) => {
+      const site = String(d.site_key || '').trim(), sec = String(d.secret || '').trim();
+      if (site && site !== '__HAPUS__' && !/^[0-9A-Za-z_-]{10,100}$/.test(site)) err('VALIDASI', 'Format Site Key tidak valid.');
+      if (sec && sec !== '__HAPUS__' && !/^[0-9A-Za-z_-]{10,150}$/.test(sec)) err('VALIDASI', 'Format Secret Key tidak valid.');
+      if (site) set().turnstile_site_key = site === '__HAPUS__' ? '' : site;
+      if (sec) DB.props.turnstile_secret = sec === '__HAPUS__' ? '' : sec;
+      audit(s, 'UBAH_CAPTCHA', 'Keamanan', { site_key: site ? 'diubah' : 'tetap' }); simpan(); return H['captcha.info']();
+    },
+    'cadangan.buat': (d, s) => {
+      const t = now(), nama = 'Cadangan DB ' + t.slice(0, 16).replace('T', ' ').replace(':', '.');
+      DB.props.cadangan = [{ id: id('CAD'), nama, waktu: t, url: '#' }].concat(DB.props.cadangan || []).slice(0, 14);
+      DB.props.cadangan_terakhir = t; audit(s, 'CADANGAN_DB', 'Database', { nama }); simpan();
+      return { baru: DB.props.cadangan[0], terakhir: t, daftar: DB.props.cadangan };
+    },
+    'pendaftar.hapus': (d, s) => {
+      const ids = [].concat(d.ids || d.id || []); if (!ids.length) err('VALIDASI', 'Pilih pendaftar yang akan dihapus.'); if (d.konfirmasi !== 'HAPUS') err('VALIDASI', 'Konfirmasi tidak valid.');
+      const del = DB.Pendaftar.filter(r => ids.includes(r.id)); DB.Pendaftar = DB.Pendaftar.filter(r => !ids.includes(r.id)); DB.Notifikasi_Log = DB.Notifikasi_Log.filter(r => !ids.includes(r.pendaftar_id));
+      const file = del.reduce((n, r) => n + JSON.parse(r.berkas_json || '[]').length, 0);
+      audit(s, 'HAPUS_PENDAFTAR', 'Pendaftar', { jumlah: del.length, kode: del.map(r => r.token) }); simpan(); return { dihapus: del.length, file };
+    },
+    'uji.daftar': async () => {
+      await new Promise(r => setTimeout(r, 350 + Math.random() * 900));
+      const p = ppdb(), per = p.buka ? p.periode : DB.Periode_PPDB[0];
+      if (Math.random() < 0.04) err('BATAS', 'Server sedang ramai. Coba lagi 1 menit lagi.');
+      const tok = 'UJ' + String(new Date().getFullYear()).slice(2) + '-' + id('').slice(1, 5) + '-' + id('').slice(1, 5);
+      DB.Pendaftar.push({ id: id('PDF'), token: tok, periode_id: per.id, email: '', no_wa: '', nama: 'UJI Beban ' + Math.floor(Math.random() * 9999), status: 'Baru', tanggal_daftar: now(), jawaban_json: '{}', berkas_json: '[]', catatan: 'UJI BEBAN', diperbarui_pada: now(), is_dummy: 'TRUE' });
+      simpan(); return { token: tok };
+    },
+    'uji.catat': (d, s) => { const u = { waktu: now(), jumlah: +d.jumlah || 0, paralel: +d.paralel || 0, berhasil: +d.berhasil || 0, ramai: +d.ramai || 0, gagal_lain: +d.gagal_lain || 0, p50: +d.p50 || 0, p95: +d.p95 || 0, maks: +d.maks || 0, durasi: +d.durasi || 0 }; DB.props.uji = u; audit(s, 'UJI_BEBAN', 'Pendaftaran', u); simpan(); return u; },
+    'uji.bersihkan': (d, s) => { const a = DB.Pendaftar.length; DB.Pendaftar = DB.Pendaftar.filter(r => !(r.catatan === 'UJI BEBAN' && b(r.is_dummy))); const n = a - DB.Pendaftar.length; audit(s, 'BERSIHKAN_UJI', 'Pendaftar', { jumlah: n }); simpan(); return { dihapus: n, file: 0 }; }
   };
 
-  function jalan(action, data, s) {
+  async function jalan(action, data, s) {
     const h = H[action]; if (!h) err('ERROR', 'Aksi tidak dikenal: ' + action);
     if (SUPER.test(action) || LOGIN.test(action)) { if (!s) err('SESI', 'Sesi berakhir. Silakan masuk kembali.'); if (SUPER.test(action) && s.role !== 'superadmin') err('AKSES', 'Modul ini khusus Superadmin.'); }
-    return salin(h(data, s));
+    return salin(await h(data, s));
   }
   window.NCDemo = {
-    handle(action, data, token) {
-      try { return { success: true, data: jalan(action, data, sesi(token)), ms: 0 }; } catch (e) { return { success: false, message: e.message, kode: e.kode || 'ERROR' }; }
+    async handle(action, data, token) {
+      try { return { success: true, data: await jalan(action, data, sesi(token)), ms: 0 }; } catch (e) { return { success: false, message: e.message, kode: e.kode || 'ERROR' }; }
     },
     reset() { NC.ls.del(KUNCI); DB = bangun(); }
   };
