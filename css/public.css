@@ -250,3 +250,65 @@
 .timeline .tl.on { color: var(--text); font-weight: 600; }
 .timeline .tl.on .b { background: var(--c, var(--gold)); color: #fff; border-color: transparent; }
 .timeline .tl.on::before { background: var(--c, var(--gold)); }
+
+
+/* ==========================================================================
+   v1.1 — Penyempurnaan responsif (desktop → tablet → HP)
+   ========================================================================== */
+.tb-kiri { min-width: 0; }
+.tb-kiri span, .tb-kiri a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.brand:focus:not(:focus-visible) { outline: none; }
+body:not([data-v="vHome"]) .fab-wa { display: none; }
+.sec-h p { color: var(--muted); max-width: 640px; margin: 8px 0 0; }
+@media (min-width: 1140px) and (max-width: 1260px) { .menu a { padding: 10px 8px; font-size: 13.5px; } }
+
+/* tablet */
+@media (max-width: 899px) {
+  .hero-media { max-width: 620px; margin-inline: auto; width: 100%; }
+  .profil-foto { max-width: 620px; }
+  .grid-berita .brt.utama { grid-column: auto; }
+}
+
+/* HP */
+@media (max-width: 600px) {
+  .wrap { width: min(1200px, 100% - 28px); }
+  .nav-in { gap: 10px; min-height: 62px; }
+  .nav-aksi { gap: 4px; }
+  .brand { gap: 8px; flex: 1 1 auto; }
+  .brand-logo { width: 38px; height: 38px; border-radius: 11px; }
+  .daftar-btn { padding: 0 14px; min-height: 38px; }
+  .hide-xs { display: none; }
+  .hero { padding: 26px 0 20px; }
+  .hero h1 { font-size: clamp(28px, 8.4vw, 36px); }
+  .hero-sub { font-size: 15.5px; margin-bottom: 20px; }
+  .hero-cta .btn { flex: 1 1 auto; min-height: 48px; padding: 0 18px; font-size: 15px; }
+  .hero-foto { aspect-ratio: 16 / 11; border-radius: 20px; }
+  .sec { padding: 44px 0; }
+  .sec-h { margin-bottom: 20px; }
+  .grid-fas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .fas { padding: 16px; }
+  .fas .ikon { width: 44px; height: 44px; border-radius: 12px; margin-bottom: 10px; }
+  .fas .ikon .ic { width: 22px; height: 22px; }
+  .fas h3 { font-size: 15px; }
+  .fas p { font-size: 13px; line-height: 1.5; }
+  .vm { padding: 14px; }
+  .banner { padding: 26px 20px; border-radius: 22px; }
+  .banner .row .btn { flex: 1 1 auto; }
+  .hitung div { flex: 1; min-width: 0; }
+  .ktk { padding: 14px; }
+  .peta, .peta iframe { min-height: 260px; }
+  .foot-grid { grid-template-columns: 1fr 1fr; gap: 24px 16px; }
+  .foot-grid > :first-child { grid-column: 1 / -1; }
+  .foot-bawah { flex-direction: column; text-align: center; }
+  .fab-wa { width: 52px; height: 52px; right: 14px; bottom: 14px; }
+  .form-bd { padding: 18px; }
+  .form-kaki { padding: 12px 14px; }
+  .form-kaki .btn { flex: 1; }
+  .opsi-grid { grid-template-columns: 1fr; }
+  .artikel .isi { font-size: 16px; }
+  .timeline .tl { font-size: 11px; }
+}
+@media (max-width: 380px) {
+  .brand-teks b { font-size: 13px; }
+  .nav-aksi .btn-icon { width: 34px; }
+}

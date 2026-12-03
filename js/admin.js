@@ -174,7 +174,7 @@
       ma.hidden = !ma.hidden; $('#btnAkun').setAttribute('aria-expanded', String(!ma.hidden));
       ma.innerHTML = '<div style="padding:10px 12px"><b>' + esc(S.me.nama) + '</b><div class="fs12 muted trunc">' + esc(S.me.email) + '</div></div>' +
         (NC.demo ? '<button data-a="reset">' + ic('rotate-ccw') + 'Reset data demo</button>' : '') +
-        '<button data-a="keluar">' + ic('log-out') + 'Keluar</button><button data-a="semua">' + ic('power') + 'Keluar dari semua perangkat</button>';
+        '<a href="./index.html" target="_blank" rel="noopener">' + ic('globe') + 'Buka situs publik</a><button data-a="keluar">' + ic('log-out') + 'Keluar</button><button data-a="semua">' + ic('power') + 'Keluar dari semua perangkat</button>';
     };
     ma.onclick = e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
@@ -238,7 +238,7 @@
   let _modul;
   function muatModul() {
     return _modul || (_modul = new Promise((ok, gagal) => {
-      const s = document.createElement('script'); s.src = './js/admin-modul.js?v=1.0.0'; s.onload = ok;
+      const s = document.createElement('script'); s.src = './js/admin-modul.js?v=1.1.0'; s.onload = ok;
       s.onerror = () => { _modul = null; gagal(new Error('Gagal memuat modul')); NC.toast('err', 'Gagal memuat modul dashboard', 'Periksa koneksi lalu muat ulang.'); };
       document.head.appendChild(s);
     }));
@@ -293,29 +293,36 @@
   // ------------------------------------------------------------------
   A.grafikBatang = function (el, data, o) {
     o = o || {};
-    const W = 640, H = o.tinggi || 220, pb = 26, pt = 18, n = data.length || 1;
-    const maks = Math.max(1, ...data.map(d => d.nilai)), langkah = Math.max(1, Math.ceil(maks / 4));
-    const atas = langkah * 4, gap = n > 20 ? 3 : 10, bw = Math.max(4, (W - gap * (n - 1)) / n);
-    const y = v => pt + (H - pt - pb) * (1 - v / atas);
-    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label || 'Grafik') + '"><g class="grid">';
-    for (let i = 0; i <= 4; i++) svg += '<line x1="0" x2="' + W + '" y1="' + y(langkah * i) + '" y2="' + y(langkah * i) + '"/>';
-    svg += '</g>';
-    data.forEach((d, i) => {
-      const x = i * (bw + gap), yy = y(d.nilai), h = Math.max(d.nilai ? 3 : 0, H - pb - yy);
-      svg += '<rect class="hit" x="' + x + '" y="' + pt + '" width="' + bw + '" height="' + (H - pb - pt) + '" tabindex="0" data-i="' + i + '" aria-label="' + esc(d.tip || d.label) + ': ' + d.nilai + '"/>';
-      svg += '<path class="bar' + (d.sorot ? ' on' : '') + '" d="M' + x + ',' + (H - pb) + 'V' + (yy + Math.min(4, h)) + 'q0,-4 4,-4h' + (bw - 8) + 'q4,0 4,4V' + (H - pb) + 'Z"/>';
-      if (d.sorot && d.nilai) svg += '<text class="lbl-v" x="' + (x + bw / 2) + '" y="' + (yy - 6) + '" text-anchor="middle">' + d.nilai + '</text>';
-      if (n <= 14 || i % Math.ceil(n / 10) === 0) svg += '<text class="ax" x="' + (x + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(d.label) + '</text>';
-    });
-    svg += '</svg>';
-    el.innerHTML = '<div class="chart">' + svg + '<div class="tip" hidden></div></div>';
-    const tip = el.querySelector('.tip'), ch = el.querySelector('.chart');
-    const tunjuk = t => {
-      const d = data[+t.dataset.i], r = t.getBoundingClientRect(), c = ch.getBoundingClientRect();
-      tip.innerHTML = '<span class="muted">' + esc(d.tip || d.label) + '</span><b>' + d.nilai + ' ' + esc(o.satuan || '') + '</b>';
-      tip.style.left = (r.left - c.left + r.width / 2) + 'px'; tip.style.top = (r.top - c.top + (y(d.nilai) / H) * r.height) + 'px'; tip.hidden = false;
+    if (el._ro) el._ro.disconnect();
+    const gambar = () => {
+      const W = Math.max(260, Math.round(el.clientWidth || 640)), H = o.tinggi || (W < 480 ? 190 : 230), pb = 26, pt = 20, n = data.length || 1;
+      const maks = Math.max(1, ...data.map(d => d.nilai)), langkah = Math.max(1, Math.ceil(maks / 4));
+      const atas = langkah * 4, gap = n > 20 ? Math.max(2, Math.round(W / n * 0.18)) : Math.max(6, Math.round(W / n * 0.22)), bw = Math.max(3, (W - gap * (n - 1)) / n), r = Math.min(4, bw / 2);
+      const y = v => pt + (H - pt - pb) * (1 - v / atas);
+      const tiapLabel = Math.max(1, Math.ceil(n * (W < 480 ? 34 : 40) / W));
+      let svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label || 'Grafik') + '"><g class="grid">';
+      for (let i = 0; i <= 4; i++) svg += '<line x1="0" x2="' + W + '" y1="' + y(langkah * i) + '" y2="' + y(langkah * i) + '"/>';
+      svg += '</g>';
+      data.forEach((d, i) => {
+        const x = i * (bw + gap), yy = y(d.nilai), h = Math.max(d.nilai ? 3 : 0, H - pb - yy);
+        svg += '<rect class="hit" x="' + x + '" y="' + pt + '" width="' + bw + '" height="' + (H - pb - pt) + '" tabindex="0" data-i="' + i + '" aria-label="' + esc(d.tip || d.label) + ': ' + d.nilai + '"/>';
+        svg += h ? '<path class="bar' + (d.sorot ? ' on' : '') + '" d="M' + x + ',' + (H - pb) + 'V' + (yy + r) + 'q0,-' + r + ' ' + r + ',-' + r + 'h' + Math.max(0, bw - 2 * r) + 'q' + r + ',0 ' + r + ',' + r + 'V' + (H - pb) + 'Z"/>' : '';
+        if (d.sorot && d.nilai) svg += '<text class="lbl-v" x="' + (x + bw / 2) + '" y="' + (yy - 6) + '" text-anchor="middle">' + d.nilai + '</text>';
+        if (i % tiapLabel === 0) svg += '<text class="ax" x="' + (x + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(d.label) + '</text>';
+      });
+      svg += '</svg>';
+      el.innerHTML = '<div class="chart">' + svg + '<div class="tip" hidden></div></div>';
+      const tip = el.querySelector('.tip'), ch = el.querySelector('.chart');
+      const tunjuk = t => {
+        const d = data[+t.dataset.i], rr = t.getBoundingClientRect(), c = ch.getBoundingClientRect();
+        tip.innerHTML = '<span class="muted">' + esc(d.tip || d.label) + '</span><b>' + d.nilai + ' ' + esc(o.satuan || '') + '</b>';
+        tip.style.left = Math.min(c.width - 70, Math.max(70, rr.left - c.left + rr.width / 2)) + 'px'; tip.style.top = y(d.nilai) + 'px'; tip.hidden = false;
+      };
+      $$('.hit', el).forEach(t => { t.addEventListener('pointerenter', () => tunjuk(t)); t.addEventListener('focus', () => tunjuk(t)); t.addEventListener('pointerleave', () => { tip.hidden = true; }); t.addEventListener('blur', () => { tip.hidden = true; }); });
+      el._w = W;
     };
-    $$('.hit', el).forEach(t => { t.addEventListener('pointerenter', () => tunjuk(t)); t.addEventListener('focus', () => tunjuk(t)); t.addEventListener('pointerleave', () => { tip.hidden = true; }); t.addEventListener('blur', () => { tip.hidden = true; }); });
+    gambar();
+    if ('ResizeObserver' in window) { el._ro = new ResizeObserver(() => { if (Math.abs((el.clientWidth || 0) - (el._w || 0)) > 8) gambar(); }); el._ro.observe(el); }
   };
   A.cincin = (persen, label) => { const r = 48, k = 2 * Math.PI * r, p = Math.max(0, Math.min(100, persen)); return '<div class="ring" role="img" aria-label="' + esc(label) + ' ' + p + '%"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="' + r + '" fill="none" stroke-width="10"/><circle class="val" cx="60" cy="60" r="' + r + '" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + k.toFixed(2) + '" stroke-dashoffset="' + (k * (1 - p / 100)).toFixed(2) + '"/></svg><div class="tengah"><b>' + p + '%</b><small>' + esc(label) + '</small></div></div>'; };
   A.daftarBar = (items, total) => '<div class="daftar-bar">' + items.map(x => { const p = total ? Math.round(x.nilai / total * 100) : 0; return '<div style="--c:' + x.warna + '"><div class="db-h"><span><i></i>' + esc(x.label) + '</span><b>' + p + '% (' + NC.angka(x.nilai) + ')</b></div><div class="db-trk" role="progressbar" aria-label="' + esc(x.label) + '" aria-valuenow="' + p + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + p + '%"></i></div></div>'; }).join('') + '</div>';
@@ -348,7 +355,7 @@
       '<section class="kartu p c4" aria-labelledby="hIns"><div class="kartu-h"><h3 id="hIns">' + ic('sparkles') + 'Insight Otomatis</h3></div><div class="insight"><b class="fs13">Analisis data periode ini</b><ul id="insight"></ul></div></section>' +
       '<section class="kartu p c4" aria-labelledby="hJalur"><div class="kartu-h"><h3 id="hJalur">' + ic('list-checks') + 'Per Jalur Pendaftaran</h3></div><div id="perJalur"></div></section>' +
       '<section class="kartu p c4" aria-labelledby="hJen"><div class="kartu-h"><h3 id="hJen">' + ic('graduation-cap') + 'Per Jenjang Tujuan</h3></div><div id="perJenjang"></div></section>' +
-      '<section class="kartu p c9" aria-labelledby="hTerbaru"><div class="kartu-h"><div class="row"><h2 id="hTerbaru">' + ic('inbox') + 'Pendaftar Terbaru</h2><span class="pill p-gold">Live</span></div><a class="btn btn-ghost btn-sm" href="#/pendaftar">Lihat semua' + ic('arrow-right') + '</a></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Token</th><th>Nama</th><th>Jalur</th><th>Waktu masuk</th><th>Status</th><th class="tr">Aksi</th></tr></thead><tbody id="tbTerbaru"></tbody></table></div></section>' +
+      '<section class="kartu p c9" aria-labelledby="hTerbaru"><div class="kartu-h"><div class="row"><h2 id="hTerbaru">' + ic('inbox') + 'Pendaftar Terbaru</h2><span class="pill p-gold">Live</span></div><a class="btn btn-ghost btn-sm" href="#/pendaftar">Lihat semua' + ic('arrow-right') + '</a></div><div class="tbl-wrap"><table class="tbl tumpuk"><thead><tr><th>Token</th><th>Nama</th><th>Jalur</th><th>Waktu masuk</th><th>Status</th><th class="tr">Aksi</th></tr></thead><tbody id="tbTerbaru"></tbody></table></div></section>' +
       '<div class="c3 stack" style="margin:0"><section class="kartu p" aria-labelledby="hGw"><div class="kartu-h"><h3 id="hGw">' + ic('message-circle') + 'Gateway Notifikasi</h3></div><div id="gw"></div></section><section class="kartu p" aria-labelledby="hJdw"><div class="kartu-h"><h3 id="hJdw">' + ic('calendar-clock') + 'Jadwal Penutupan</h3></div><div id="jadwal"></div></section></div></div>';
 
     // tren harian
@@ -390,7 +397,7 @@
     $('#insight').innerHTML = ins.map(x => '<li>' + ic('circle-check', 'ic-sm') + '<span>' + x + '</span></li>').join('');
 
     // terbaru
-    $('#tbTerbaru').innerHTML = list.slice(0, 6).map(p => '<tr class="klik" data-id="' + esc(p.id) + '"><td><span class="tag-token">' + esc(p.token) + '</span></td><td><div class="nama-sel"><span class="avatar">' + esc(NC.inisial(p.nama)) + '</span><span><b>' + esc(p.nama) + '</b><small>' + esc(A.jaw(p, 'asal_sekolah') || p.email) + '</small></span></div></td><td>' + esc(A.jaw(p, 'jalur') || '—') + '</td><td class="muted" style="white-space:nowrap">' + NC.relatif(p.tanggal_daftar) + '</td><td>' + A.pill(p.status) + '</td><td class="tr"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Lihat detail ' + esc(p.nama) + '">' + ic('eye') + '</button></td></tr>').join('') || '<tr><td colspan="6">' + A.kosong('inbox', 'Belum ada pendaftar', 'Pendaftar baru akan muncul di sini secara otomatis.') + '</td></tr>';
+    $('#tbTerbaru').innerHTML = list.slice(0, 6).map(p => '<tr class="klik" data-id="' + esc(p.id) + '"><td><span class="tag-token">' + esc(p.token) + '</span></td><td class="utama"><div class="nama-sel"><span class="avatar">' + esc(NC.inisial(p.nama)) + '</span><span><b>' + esc(p.nama) + '</b><small>' + esc(A.jaw(p, 'asal_sekolah') || p.email) + '</small></span></div></td><td>' + esc(A.jaw(p, 'jalur') || '—') + '</td><td class="muted" style="white-space:nowrap">' + NC.relatif(p.tanggal_daftar) + '</td><td>' + A.pill(p.status) + '</td><td class="tr m-sembunyi"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Lihat detail ' + esc(p.nama) + '">' + ic('eye') + '</button></td></tr>').join('') || '<tr><td colspan="6">' + A.kosong('inbox', 'Belum ada pendaftar', 'Pendaftar baru akan muncul di sini secara otomatis.') + '</td></tr>';
     $('#tbTerbaru').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr) A.bukaPendaftar(tr.dataset.id); };
 
     // gateway & jadwal
@@ -437,14 +444,17 @@
     el.innerHTML = A.kepala('Portal PPDB / <b>Pendaftar</b>', 'Pendaftar PPDB', 'Verifikasi berkas, ubah status, kirim notifikasi, dan unduh laporan.',
       '<button class="btn btn-gold btn-sm" id="btnXls2" data-sibuk="Menyiapkan…">' + ic('file-spreadsheet') + 'Ekspor Excel (filter aktif)</button>') +
       '<div class="grid-kpi">' + [['Total terdaftar', list.length, 'users', 'var(--gold)'], ['Perlu verifikasi', hit.Baru, 'clipboard-check', 'var(--st-baru)'], ['Diterima', hit.Diterima, 'badge-check', 'var(--st-terima)'], ['Kuota', per && per.kuota ? per.kuota : '—', 'layers', 'var(--gold)']].map(x => '<div class="kartu kpi" style="--c:' + x[3] + ';padding:14px 16px"><div class="kpi-h"><span>' + x[0] + '</span><span class="kpi-ic" style="width:34px;height:34px">' + ic(x[2], 'ic-sm') + '</span></div><div class="kpi-v"><b style="font-size:28px">' + (typeof x[1] === 'number' ? NC.angka(x[1]) : x[1]) + '</b></div></div>').join('') + '</div>' +
-      '<div class="kartu p" style="margin-bottom:14px"><div class="filter-bar">' +
-      '<div class="field" style="grid-column:span 2;min-width:0"><label for="fQ">Cari</label><div class="input-ic">' + ic('search') + '<input class="input" id="fQ" type="search" placeholder="Nama, token, email, NISN…" value="' + esc(S.filter.q) + '"></div></div>' +
+      '<div class="kartu p" style="margin-bottom:14px"><div class="filter-bar" id="fBar">' +
+      '<div class="field f-lebar"><label for="fQ">Cari</label><div class="row"><div class="input-ic grow">' + ic('search') + '<input class="input" id="fQ" type="search" placeholder="Nama, token, email, NISN…" value="' + esc(S.filter.q) + '"></div><button type="button" class="btn btn-outline f-toggle" id="fTgl" aria-expanded="false" aria-controls="fBar">' + ic('filter') + '<span>Filter</span><span class="pill p-gold" id="fN" hidden></span></button></div></div>' +
       '<div class="field"><label for="fPer">Periode</label><select class="select" id="fPer">' + S.periode.map(p => '<option value="' + esc(p.id) + '"' + (p.id === S.pid ? ' selected' : '') + '>' + esc(p.nama + ' · ' + p.tahun_ajaran) + '</option>').join('') + '</select></div>' +
       '<div class="field"><label for="fSt">Status</label><select class="select" id="fSt"><option value="">Semua status</option>' + STATUS.map(s => '<option' + (s === S.filter.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></div>' +
       (jalur.length ? '<div class="field"><label for="fJl">Jalur</label><select class="select" id="fJl"><option value="">Semua jalur</option>' + jalur.map(s => '<option' + (s === S.filter.jalur ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select></div>' : '') +
       '<div class="field"><label for="fDari">Dari tanggal</label><input class="input" type="date" id="fDari" value="' + esc(S.filter.dari) + '"></div><div class="field"><label for="fSmp">Sampai</label><input class="input" type="date" id="fSmp" value="' + esc(S.filter.sampai) + '"></div></div></div>' +
-      '<div id="bulk"></div><div class="kartu"><div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:40px"><input type="checkbox" id="cekSemua" aria-label="Pilih semua di halaman ini" style="width:18px;height:18px;accent-color:var(--gold)"></th><th>Token</th><th><button class="btn btn-ghost btn-sm" data-u="nama" style="padding:0;min-height:0;font-size:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit">Nama calon siswa ↕</button></th><th>Jalur / Jenjang</th><th>WhatsApp</th><th>Berkas</th><th><button class="btn btn-ghost btn-sm" data-u="tgl" style="padding:0;min-height:0;font-size:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit">Tgl daftar ↕</button></th><th><button class="btn btn-ghost btn-sm" data-u="status" style="padding:0;min-height:0;font-size:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit">Status ↕</button></th><th class="tr">Aksi</th></tr></thead><tbody id="tbPdf"></tbody></table></div><div class="paginasi" style="padding:12px 16px" id="pgPdf"></div></div>';
-    const f = S.filter, ulang = () => { f.hal = 1; tabel(); };
+      '<div id="bulk"></div><div class="kartu"><div class="tbl-wrap"><table class="tbl tumpuk"><thead><tr><th style="width:40px"><input type="checkbox" id="cekSemua" aria-label="Pilih semua di halaman ini" style="width:18px;height:18px;accent-color:var(--gold)"></th><th>Token</th><th><button class="btn btn-ghost btn-sm" data-u="nama" style="padding:0;min-height:0;font-size:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit">Nama calon siswa ↕</button></th><th>Jalur / Jenjang</th><th>WhatsApp</th><th>Berkas</th><th><button class="btn btn-ghost btn-sm" data-u="tgl" style="padding:0;min-height:0;font-size:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit">Tgl daftar ↕</button></th><th><button class="btn btn-ghost btn-sm" data-u="status" style="padding:0;min-height:0;font-size:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit">Status ↕</button></th><th class="tr">Aksi</th></tr></thead><tbody id="tbPdf"></tbody></table></div><div class="paginasi" style="padding:12px 16px" id="pgPdf"></div></div>';
+    const f = S.filter, nFilter = () => { const n = [f.status, f.jalur, f.dari, f.sampai].filter(Boolean).length; const b = $('#fN'); if (b) { b.hidden = !n; b.textContent = n; } };
+    const ulang = () => { f.hal = 1; nFilter(); tabel(); };
+    nFilter();
+    $('#fTgl').onclick = () => { const t = $('#fBar').classList.toggle('terbuka'); $('#fTgl').setAttribute('aria-expanded', String(t)); };
     $('#fQ').addEventListener('input', NC.debounce(e => { f.q = e.target.value.trim(); ulang(); }, 220));
     $('#fSt').onchange = e => { f.status = e.target.value; ulang(); };
     if ($('#fJl')) $('#fJl').onchange = e => { f.jalur = e.target.value; ulang(); };
@@ -472,12 +482,12 @@
     if (!tb) return;
     tb.innerHTML = rows.map(p => {
       const lengkap = (p.berkas || []).length;
-      return '<tr class="klik' + (S.pilih.has(p.id) ? ' terpilih' : '') + '" data-id="' + esc(p.id) + '"><td><input type="checkbox" data-pilih="' + esc(p.id) + '"' + (S.pilih.has(p.id) ? ' checked' : '') + ' aria-label="Pilih ' + esc(p.nama) + '" style="width:18px;height:18px;accent-color:var(--gold)"></td><td><span class="tag-token">' + esc(p.token) + '</span></td>' +
-        '<td><div class="nama-sel"><span class="avatar">' + esc(NC.inisial(p.nama)) + '</span><span class="grow"><b class="trunc">' + esc(p.nama) + (p.is_dummy ? ' <span class="pill p-mut" style="font-size:10px;padding:0 6px">dummy</span>' : '') + '</b><small class="trunc" style="display:block">' + esc(p.email || A.jaw(p, 'nisn')) + '</small></span></div></td>' +
-        '<td><span class="fs13">' + esc(A.jaw(p, 'jalur') || '—') + '</span><div class="fs12 muted">' + esc(A.jaw(p, 'jenjang')) + '</div></td>' +
+      return '<tr class="klik' + (S.pilih.has(p.id) ? ' terpilih' : '') + '" data-id="' + esc(p.id) + '"><td class="cb"><input type="checkbox" data-pilih="' + esc(p.id) + '"' + (S.pilih.has(p.id) ? ' checked' : '') + ' aria-label="Pilih ' + esc(p.nama) + '" style="width:18px;height:18px;accent-color:var(--gold)"></td><td><span class="tag-token">' + esc(p.token) + '</span></td>' +
+        '<td class="utama"><div class="nama-sel"><span class="avatar">' + esc(NC.inisial(p.nama)) + '</span><span class="grow"><b class="trunc">' + esc(p.nama) + (p.is_dummy ? ' <span class="pill p-mut" style="font-size:10px;padding:0 6px">dummy</span>' : '') + '</b><small class="trunc" style="display:block">' + esc(p.email || A.jaw(p, 'nisn')) + '</small></span></div></td>' +
+        '<td><div><span class="fs13">' + esc(A.jaw(p, 'jalur') || '—') + '</span><div class="fs12 muted">' + esc(A.jaw(p, 'jenjang')) + '</div></div></td>' +
         '<td>' + (p.no_wa ? '<a class="pill p-ok" href="' + NC.waLink(p.no_wa, 'Halo ' + p.nama + ', ') + '" target="_blank" rel="noopener">' + ic('message-circle', 'ic-sm') + esc(p.no_wa) + '</a>' : '—') + '</td>' +
         '<td><span class="pill ' + (lengkap ? 'p-ok' : 'p-err') + '">' + ic(lengkap ? 'paperclip' : 'circle-x', 'ic-sm') + lengkap + ' berkas</span></td>' +
-        '<td class="fs13" style="white-space:nowrap">' + NC.tglJam(p.tanggal_daftar) + '</td><td>' + A.pill(p.status) + '</td><td class="tr"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Detail ' + esc(p.nama) + '">' + ic('eye') + '</button></td></tr>';
+        '<td class="fs13" style="white-space:nowrap">' + NC.tglJam(p.tanggal_daftar) + '</td><td>' + A.pill(p.status) + '</td><td class="tr m-sembunyi"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Detail ' + esc(p.nama) + '">' + ic('eye') + '</button></td></tr>';
     }).join('') || '<tr><td colspan="9">' + A.kosong('search', 'Tidak ada pendaftar yang cocok', 'Ubah kata kunci atau filter untuk melihat data lain.') + '</td></tr>';
     const awal = total ? (f.hal - 1) * f.per + 1 : 0;
     const tombol = [];

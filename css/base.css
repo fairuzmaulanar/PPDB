@@ -190,6 +190,7 @@ body.kunci-scroll { overflow: hidden; }
 .tc { text-align: center; } .tr { text-align: right; }
 .mt0 { margin-top: 0; } .mb0 { margin-bottom: 0; }
 .fw6 { font-weight: 600; } .fs13 { font-size: 13px; } .fs12 { font-size: 12px; }
+.g2 > *, .field > *, .opsi-grid > *, .row > .grow { min-width: 0; }
 .g2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
 .thumb-ph { display: grid; place-items: center; background: linear-gradient(135deg, var(--navy), #2C5282); color: rgba(255, 255, 255, .7); }
 img.lazy-err { opacity: 0; }

@@ -126,7 +126,7 @@
   function ppdbBanner() {
     const p = D.ppdb || {}, per = p.periode;
     clearInterval(hitungT);
-    $('#navDaftar').textContent = p.buka ? 'Daftar PPDB' : 'Cek Status';
+    $('#navDaftar').innerHTML = p.buka ? 'Daftar<span class="hide-xs">&nbsp;PPDB</span>' : 'Cek<span class="hide-xs">&nbsp;Status</span>';
     $('#navDaftar').setAttribute('href', p.buka ? '#/daftar' : '#/cek');
     if (p.buka) {
       const persen = per.kuota ? Math.min(100, Math.round(per.terisi / per.kuota * 100)) : 0;
@@ -188,6 +188,7 @@
   // ---------- router ----------
   let viewAktif = 'vHome';
   function tampil(id) {
+    document.body.dataset.v = id;
     if (viewAktif === id) return false;
     NC.transisi(() => { $$('.view').forEach(v => { v.hidden = v.id !== id; }); });
     viewAktif = id;

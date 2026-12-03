@@ -6,7 +6,7 @@
   'use strict';
   const URL_API = (typeof GAS_URL !== 'undefined' ? String(GAS_URL) : '').trim();
   const DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec/.test(URL_API);
-  const NC = window.NC = { demo: DEMO, versi: '1.0.0' };
+  const NC = window.NC = { demo: DEMO, versi: '1.1.0' };
   const $ = NC.$ = (s, r) => (r || document).querySelector(s);
   NC.$$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const ls = NC.ls = {
@@ -254,6 +254,19 @@
     return { path: (p || '').split('/').filter(Boolean).map(decodeURIComponent), q: query };
   };
   NC.transisi = fn => (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) ? document.startViewTransition(fn) : fn();
+
+  // ------------------------------------------------------------------------
+  //  TABEL → KARTU di HP: beri label kolom (data-l) dari header secara otomatis
+  // ------------------------------------------------------------------------
+  const labelTabel = () => {
+    document.querySelectorAll('table.tumpuk').forEach(t => {
+      const h = t.tHead && t.tHead.rows[0];
+      if (!h) return;
+      const lab = Array.from(h.cells).map(c => c.textContent.replace(/[↕]/g, '').trim());
+      t.querySelectorAll('tbody td:not([data-l])').forEach(td => { let i = 0, p = td; while ((p = p.previousElementSibling)) i += p.colSpan; td.dataset.l = lab[i] || ''; });
+    });
+  };
+  new MutationObserver(labelTabel).observe(document.documentElement, { childList: true, subtree: true });
 
   // ------------------------------------------------------------------------
   //  PWA & status jaringan
