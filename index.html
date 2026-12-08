@@ -14,9 +14,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="./css/base.css?v=1.2.0">
-  <link rel="stylesheet" href="./css/public.css?v=1.2.0">
-  <script src="./js/tema-awal.js?v=1.2.0"></script>
+  <link rel="stylesheet" href="./css/base.css?v=1.3.0">
+  <link rel="stylesheet" href="./css/public.css?v=1.3.0">
+  <script src="./js/tema-awal.js?v=1.3.0"></script>
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten utama</a>
@@ -34,16 +34,7 @@
         <span class="brand-logo" id="brandLogo"></span>
         <span class="brand-teks"><b id="brandNama">Sekolah</b><small id="brandSub">&nbsp;</small></span>
       </a>
-      <nav aria-label="Menu utama" class="menu" id="menu">
-        <a href="#/beranda" data-s="beranda">Beranda</a>
-        <a href="#/profil" data-s="profil">Profil</a>
-        <a href="#/prestasi" data-s="prestasi">Prestasi</a>
-        <a href="#/fasilitas" data-s="fasilitas">Fasilitas</a>
-        <a href="#/berita" data-s="berita">Berita</a>
-        <a href="#/kegiatan" data-s="kegiatan">Kegiatan</a>
-        <a href="#/biaya" data-s="biaya">Biaya</a>
-        <a href="#/kontak" data-s="kontak">Kontak</a>
-      </nav>
+      <nav aria-label="Menu utama" class="menu" id="menu"></nav>
       <div class="nav-aksi">
         <a class="btn btn-outline btn-icon btn-sm wa-btn" id="navWa" href="#/kontak" aria-label="Hubungi via WhatsApp" target="_blank" rel="noopener"></a>
         <button class="btn btn-ghost btn-icon btn-sm" id="btnTema" aria-label="Ganti mode terang/gelap"></button>
@@ -57,25 +48,34 @@
     <!-- BERANDA (satu halaman, section dinamis) -->
     <div id="vHome" class="view">
       <section class="hero" id="beranda" aria-label="Beranda">
+        <div class="hero-bg" id="heroBg" aria-hidden="true"></div>
         <div class="wrap hero-in">
           <div class="hero-teks" id="heroTeks">
-            <span class="skel" style="width:160px;height:28px;display:block;margin-bottom:18px"></span>
-            <span class="skel" style="width:100%;height:110px;display:block;margin-bottom:18px"></span>
-            <span class="skel" style="width:80%;height:48px;display:block"></span>
+            <span class="skel" style="width:220px;height:22px;display:block;margin-bottom:18px"></span>
+            <span class="skel" style="width:100%;max-width:620px;height:120px;display:block;margin-bottom:18px"></span>
+            <span class="skel" style="width:70%;max-width:460px;height:48px;display:block"></span>
           </div>
-          <div class="hero-media" id="heroMedia"><div class="skel hero-foto"></div></div>
         </div>
         <div class="hero-dots wrap" id="heroDots"></div>
       </section>
-      <section class="strip" aria-label="Keunggulan"><div class="wrap strip-in" id="keunggulan"></div></section>
+      <section class="fakta" aria-label="Fakta sekolah"><div class="wrap"><div class="fakta-in" id="faktaIsi"></div></div></section>
+      <section class="sec" id="jenjang"><div class="wrap"><div class="sec-h tengah"><span class="eyebrow">Jenjang Pendidikan</span><h2>Satu sekolah, jenjang yang saling menyambung</h2><p class="sec-sub">Pilih jenjang yang sesuai usia putra-putri Anda. Kurikulum dan pendampingan karakter berkesinambungan dari SD hingga SMA.</p></div><div class="grid-jjg" id="jjgIsi"></div></div></section>
+      <section class="sec alt" id="sambutan"><div class="wrap" id="sbtIsi"></div></section>
       <section class="sec" id="profil"><div class="wrap" id="profilIsi"></div></section>
+      <section class="sec alt" id="unggulan"><div class="wrap"><div class="sec-h tengah"><span class="eyebrow">Program Unggulan</span><h2>Mengapa orang tua memilih kami</h2></div><div class="grid-ung" id="keunggulan"></div></div></section>
+      <section class="sec" id="prestasi"><div class="wrap"><div class="sec-h row between"><div><span class="eyebrow">Prestasi</span><h2>Bukti nyata kerja keras siswa & guru</h2></div><div class="row"><button class="btn btn-outline btn-icon btn-sm" id="prsKiri" aria-label="Prestasi sebelumnya"></button><button class="btn btn-outline btn-icon btn-sm" id="prsKanan" aria-label="Prestasi berikutnya"></button></div></div><div class="carousel" id="prsIsi" tabindex="0" aria-label="Daftar prestasi"></div></div></section>
       <section class="sec alt" id="fasilitas"><div class="wrap"><div class="sec-h"><span class="eyebrow">Fasilitas</span><h2>Ruang belajar yang mendukung setiap potensi</h2></div><div class="grid-fas" id="fasIsi"></div></div></section>
-      <section class="sec" id="prestasi"><div class="wrap"><div class="sec-h row between wrap"><div><span class="eyebrow">Prestasi</span><h2>Bukti nyata kerja keras siswa & guru</h2></div><div class="row"><button class="btn btn-outline btn-icon btn-sm" id="prsKiri" aria-label="Prestasi sebelumnya"></button><button class="btn btn-outline btn-icon btn-sm" id="prsKanan" aria-label="Prestasi berikutnya"></button></div></div><div class="carousel" id="prsIsi" tabindex="0" aria-label="Daftar prestasi"></div></div></section>
-      <section class="sec alt" id="kegiatan"><div class="wrap"><div class="sec-h"><span class="eyebrow">Kegiatan</span><h2>Ragam aktivitas di sekolah</h2></div><div class="galeri" id="kgtIsi"></div></div></section>
-      <section class="sec" id="berita"><div class="wrap"><div class="sec-h"><span class="eyebrow">Berita</span><h2>Kabar terbaru dari sekolah</h2></div><div class="grid-berita" id="brtIsi"></div></div></section>
-      <section class="sec alt" id="biaya"><div class="wrap"><div class="sec-h"><span class="eyebrow">Biaya Pendidikan</span><h2>Transparan dan terencana</h2></div><div id="byIsi"></div></div></section>
+      <section class="sec" id="ekskul"><div class="wrap"><div class="sec-h row between" style="align-items:flex-end"><div><span class="eyebrow">Ekstrakurikuler</span><h2>Ruang untuk menemukan bakat</h2></div><div class="chips" id="eksFilter" role="group" aria-label="Saring kategori"></div></div><div class="grid-eks" id="eksIsi"></div></div></section>
+      <section class="sec alt" id="kegiatan"><div class="wrap"><div class="sec-h"><span class="eyebrow">Galeri Kegiatan</span><h2>Ragam aktivitas di sekolah</h2></div><div class="galeri" id="kgtIsi"></div></div></section>
+      <section class="video-sec" id="video" hidden><div class="wrap video-in" id="vidIsi"></div></section>
+      <section class="sec" id="guru"><div class="wrap"><div class="sec-h tengah"><span class="eyebrow">Guru & Tenaga Pendidik</span><h2>Pendidik yang mengenal setiap anak</h2></div><div class="grid-guru" id="guruIsi"></div></div></section>
+      <section class="sec alt" id="testimoni"><div class="wrap"><div class="sec-h tengah"><span class="eyebrow">Kata Mereka</span><h2>Cerita orang tua & alumni</h2></div><div class="grid-tst" id="tstIsi"></div></div></section>
+      <section class="sec" id="berita"><div class="wrap kabar"><div class="kabar-berita"><div class="sec-h"><span class="eyebrow">Berita</span><h2>Kabar terbaru dari sekolah</h2></div><div class="grid-berita" id="brtIsi"></div></div><aside class="kabar-agenda" id="agenda" aria-label="Agenda sekolah"><div id="agdIsi"></div></aside></div></section>
       <section class="sec ppdb-sec" id="ppdb"><div class="wrap" id="ppdbIsi"></div></section>
-      <section class="sec" id="kontak"><div class="wrap"><div class="sec-h"><span class="eyebrow">Kontak</span><h2>Kunjungi & hubungi kami</h2></div><div class="kontak-grid" id="ktkIsi"></div></div></section>
+      <section class="sec alt" id="biaya"><div class="wrap"><div class="sec-h tengah"><span class="eyebrow">Biaya Pendidikan</span><h2>Transparan sejak awal</h2></div><div id="byIsi"></div></div></section>
+      <section class="sec" id="faq"><div class="wrap faq-in" id="faqIsi"></div></section>
+      <section class="mitra-sec" id="mitra" aria-label="Mitra sekolah"><div class="wrap" id="mitraIsi"></div></section>
+      <section class="sec alt" id="kontak"><div class="wrap"><div class="sec-h"><span class="eyebrow">Kontak</span><h2>Kunjungi & hubungi kami</h2></div><div class="kontak-grid" id="ktkIsi"></div></div></section>
     </div>
 
     <div id="vBerita" class="view" hidden></div>
@@ -91,9 +91,9 @@
     <div class="dlg-box"><div class="dlg-h"><h2>Menu</h2><button class="btn btn-ghost btn-icon btn-sm" data-tutup aria-label="Tutup menu"></button></div><nav class="dlg-b menu-hp-isi" id="menuHpIsi" aria-label="Menu seluler"></nav></div>
   </dialog>
 
-  <script src="./js/config.js?v=1.2.0"></script>
-  <script src="./js/icons.js?v=1.2.0"></script>
-  <script src="./js/core.js?v=1.2.0"></script>
-  <script src="./js/public.js?v=1.2.0"></script>
+  <script src="./js/config.js?v=1.3.0"></script>
+  <script src="./js/icons.js?v=1.3.0"></script>
+  <script src="./js/core.js?v=1.3.0"></script>
+  <script src="./js/public.js?v=1.3.0"></script>
 </body>
 </html>

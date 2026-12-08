@@ -7,7 +7,7 @@
     if (!t) {
       var c = JSON.parse(localStorage.getItem('nc:v1:pub:boot') || 'null');
       var m = c && c.d && c.d.settings && c.d.settings.mode_default;
-      t = m === 'gelap' ? 'dark' : m === 'terang' ? 'light' : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      t = m === 'gelap' ? 'dark' : m === 'sistem' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : 'light'; // bawaan: terang
     }
     document.documentElement.setAttribute('data-theme', t);
   } catch (e) { /* abaikan */ }

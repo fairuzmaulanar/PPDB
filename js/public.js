@@ -5,7 +5,15 @@
 (function () {
   'use strict';
   const { $, $$, esc, ic } = NC;
-  const SEKSI = ['beranda', 'profil', 'prestasi', 'fasilitas', 'berita', 'kegiatan', 'biaya', 'ppdb', 'kontak'];
+  const SEKSI = ['beranda', 'jenjang', 'sambutan', 'profil', 'unggulan', 'prestasi', 'fasilitas', 'ekskul', 'kegiatan', 'video', 'guru', 'testimoni', 'berita', 'agenda', 'ppdb', 'biaya', 'faq', 'mitra', 'kontak'];
+  /** Menu berkelompok (dropdown desktop & laci HP): [id seksi/rute, label, ikon] */
+  const GRUP = [
+    ['Profil', [['sambutan', 'Sambutan Kepala Sekolah', 'user-round'], ['profil', 'Tentang Kami & Visi Misi', 'school'], ['guru', 'Guru & Tenaga Pendidik', 'users'], ['fasilitas', 'Fasilitas', 'building-2']]],
+    ['Akademik', [['jenjang', 'Jenjang Pendidikan', 'backpack'], ['unggulan', 'Program Unggulan', 'sparkles'], ['prestasi', 'Prestasi', 'trophy'], ['ekskul', 'Ekstrakurikuler', 'palette']]],
+    ['Kabar', [['berita', 'Berita', 'newspaper'], ['agenda', 'Agenda Sekolah', 'calendar-days'], ['kegiatan', 'Galeri Kegiatan', 'camera'], ['video', 'Video Profil', 'circle-play']]],
+    ['PPDB', [['ppdb', 'Info PPDB', 'megaphone'], ['biaya', 'Biaya Pendidikan', 'wallet'], ['faq', 'Tanya Jawab', 'circle-help'], ['daftar', 'Formulir Pendaftaran', 'clipboard-list'], ['cek', 'Cek Status', 'search']]]
+  ];
+  const SEMBUNYI = new Set();
   let D = null, heroI = 0, heroT = null, hitungT = null;
   NC.store.ns = 'pub';
   NC.pasangPWA();
@@ -28,6 +36,7 @@
     const r = document.documentElement.style;
     if (/^#[0-9a-f]{6}$/i.test(s.warna_primer || '')) { r.setProperty('--navy', s.warna_primer); }
     if (/^#[0-9a-f]{6}$/i.test(s.warna_aksen || '')) { r.setProperty('--gold', s.warna_aksen); }
+    NC.tema.init(s.mode_default || 'terang'); ikonTema(); // hormati pilihan pengunjung; selain itu pakai bawaan sekolah
     $('#brandNama').textContent = s.nama_sekolah || 'Sekolah';
     $('#brandSub').textContent = [s.jenjang, s.akreditasi ? 'Akreditasi ' + s.akreditasi : ''].filter(Boolean).join(' · ');
     $('#brandLogo').innerHTML = s.logo_id ? NC.img(s.logo_id, 'Logo ' + (s.nama_sekolah || ''), 160) : ic('graduation-cap');
@@ -43,27 +52,111 @@
     $('#tbKanan').innerHTML = ['instagram', 'youtube', 'facebook'].filter(x => s[x]).map(x => '<a href="' + esc(s[x]) + '" target="_blank" rel="noopener" aria-label="' + x + '">' + ic(x, 'ic-sm') + '</a>').join('');
   }
 
+  // ---------- utilitas tampilan ----------
+  const pad2 = n => String(n).padStart(2, '0');
+  const hariIni = () => { const t = new Date(); return t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate()); };
+  const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const GELAR = /^(ibu|bapak|bpk|pak|bu|dr|drs|dra|hj|h|ir|prof|kh|ust|ustadz|ustadzah)\.?$/i;
+  function inisial(nama) {
+    const k = String(nama || '').split(',')[0].split(/\s+/).filter(w => w && !GELAR.test(w) && !/\./.test(w));
+    return ((k[0] || '?')[0] + ((k[1] || '')[0] || '')).toUpperCase();
+  }
+  function avatar(nama, uk) {
+    let h = 0; for (const c of String(nama || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return '<span class="av av-' + (uk || 'md') + ' av-w' + (h % 5) + '" aria-hidden="true">' + esc(inisial(nama)) + '</span>';
+  }
+  const ikonAda = n => !!(n && (window.NC_ICONS || {})[n]);
+  const idYoutube = v => { const m = String(v || '').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; };
+  const linkKunjungan = () => { const wa = waNo(); return wa ? NC.waLink(wa, 'Halo, saya ingin menjadwalkan kunjungan ke ' + ((D && D.settings.nama_sekolah) || 'sekolah') + '. Nama: … Jenjang yang diminati: …') : '#/kontak'; };
+  const atrKunjungan = () => waNo() ? ' target="_blank" rel="noopener"' : '';
+  /** Sembunyikan seksi kosong beserta tautan menunya. */
+  function tampilSeksi(id, ada) {
+    const el = document.getElementById(id); if (el) el.hidden = !ada;
+    if (ada) SEMBUNYI.delete(id); else SEMBUNYI.add(id);
+  }
+
+  // ---------- hero: foto penuh + identitas + 2 ajakan ----------
   function hero() {
-    const s = D.settings, list = D.hero.length ? D.hero : [{ judul: s.nama_sekolah, subjudul: s.deskripsi || s.tagline, cta_label: 'Jelajahi Sekolah', cta_link: '#/profil', gambar_id: (D.profil || {}).gambar_id }];
+    const s = D.settings, p = D.ppdb || {};
+    const list = D.hero.length ? D.hero : [{ judul: s.tagline || s.nama_sekolah, subjudul: s.deskripsi, gambar_id: (D.profil || {}).gambar_id }];
     if (heroI >= list.length) heroI = 0;
-    const h = list[heroI], p = D.ppdb || {};
-    const badge = p.buka ? '<span class="hero-badge"><span class="dot"></span>PPDB ' + esc(p.periode.tahun_ajaran || '') + ' dibuka</span>' : (s.akreditasi ? '<span class="hero-badge">' + ic('badge-check', 'ic-sm') + 'Terakreditasi ' + esc(s.akreditasi) + '</span>' : '');
-    $('#heroTeks').innerHTML = badge + '<h1>' + esc(h.judul || '') + '</h1><p class="hero-sub">' + esc(h.subjudul || '') + '</p><div class="hero-cta">' +
-      (h.cta_label ? '<a class="btn btn-gold btn-pill" href="' + esc(h.cta_link || '#/profil') + '">' + esc(h.cta_label) + ic('arrow-right') + '</a>' : '') +
-      '<a class="btn btn-outline btn-pill" href="#/kontak">' + ic('phone') + 'Hubungi Kami</a></div>';
-    $('#heroMedia').innerHTML = '<div class="hero-foto">' + (NC.img(h.gambar_id, h.judul, 1200) || '<div class="thumb-ph" style="height:100%">' + ic('school', 'ic-lg') + '</div>') + '</div>' +
-      (s.stat_siswa ? '<div class="hero-stat"><span class="bulat">' + ic('users') + '</span><div><b>' + esc(s.stat_siswa) + '</b><small>Siswa aktif</small></div></div>' : '') +
-      (s.stat_prestasi ? '<div class="hero-stat dua"><span class="bulat">' + ic('trophy') + '</span><div><b>' + esc(s.stat_prestasi) + '</b><small>Prestasi diraih</small></div></div>' : '');
+    const h = list[heroI];
+    const identitas = [s.jenjang, s.kota].filter(Boolean).join(' · ');
+    const cta = p.buka ? ['#/daftar', 'Daftar PPDB ' + (p.periode.tahun_ajaran || '')] : ['#/ppdb', 'Info PPDB'];
+    const ekstra = h.cta_label && h.cta_link && !/#\/(daftar|ppdb|cek)$/.test(h.cta_link) ? '<a class="hero-link" href="' + esc(h.cta_link) + '">' + esc(h.cta_label) + ic('arrow-right', 'ic-sm') + '</a>' : '';
+    const chips = [
+      p.buka ? '<span class="hero-chip ok"><span class="dot"></span>PPDB ' + esc(p.periode.tahun_ajaran || '') + ' dibuka</span>' : '',
+      s.akreditasi ? '<span class="hero-chip">' + ic('badge-check', 'ic-sm') + 'Akreditasi ' + esc(s.akreditasi) + '</span>' : '',
+      s.tahun_berdiri ? '<span class="hero-chip">' + ic('landmark', 'ic-sm') + 'Berdiri sejak ' + esc(s.tahun_berdiri) + '</span>' : ''
+    ].join('');
+    $('#heroTeks').innerHTML = (identitas ? '<p class="hero-id">' + ic('map-pin', 'ic-sm') + esc(identitas) + '</p>' : '') +
+      '<h1>' + esc(h.judul || '') + '</h1><p class="hero-sub">' + esc(h.subjudul || '') + '</p>' +
+      '<div class="hero-cta"><a class="btn btn-gold btn-pill" href="' + cta[0] + '">' + ic('clipboard-list') + esc(cta[1].trim()) + '</a>' +
+      '<a class="btn btn-kaca btn-pill" href="' + esc(linkKunjungan()) + '"' + atrKunjungan() + '>' + ic('calendar-check') + 'Jadwalkan Kunjungan</a>' + ekstra + '</div>' +
+      (chips ? '<div class="hero-chips">' + chips + '</div>' : '');
+    const bg = $('#heroBg'), kunci = list.map(x => x.gambar_id || '').join('|');
+    if (bg.dataset.k !== kunci) {
+      bg.dataset.k = kunci;
+      bg.innerHTML = list.map((x, i) => '<div class="hero-slide" data-i="' + i + '">' + (i === 0 ? (NC.img(x.gambar_id, '', 1920) || '').replace('loading="lazy"', 'loading="eager" fetchpriority="high"') : NC.img(x.gambar_id, '', 1920)) + '</div>').join('');
+    }
+    $$('.hero-slide', bg).forEach(e => e.classList.toggle('aktif', +e.dataset.i === heroI));
     $('#heroDots').innerHTML = list.length > 1 ? list.map((x, i) => '<button aria-label="Slide ' + (i + 1) + '" aria-current="' + (i === heroI) + '" data-i="' + i + '"></button>').join('') : '';
     clearTimeout(heroT);
-    if (list.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) heroT = setTimeout(() => { heroI = (heroI + 1) % list.length; if (!$('#vHome').hidden && document.visibilityState === 'visible') NC.transisi(hero); else hero(); }, 7000);
+    if (list.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) heroT = setTimeout(() => { heroI = (heroI + 1) % list.length; hero(); }, 7000);
   }
-  $('#heroDots').onclick = e => { const b = e.target.closest('button'); if (b) { heroI = +b.dataset.i; NC.transisi(hero); } };
+  $('#heroDots').onclick = e => { const b = e.target.closest('button'); if (b) { heroI = +b.dataset.i; hero(); } };
 
+  // ---------- fakta resmi (pengganti kartu keunggulan generik) ----------
+  function fakta() {
+    const s = D.settings, ak = String(s.akreditasi || ''), m = ak.match(/\(([^)]+)\)/);
+    const it = [
+      s.tahun_berdiri && ['landmark', s.tahun_berdiri, 'Tahun berdiri'],
+      ak && ['badge-check', ak.replace(/\s*\(.*\)/, ''), 'Akreditasi' + (m ? ' ' + m[1] : '')],
+      s.stat_siswa && ['users', s.stat_siswa, 'Siswa aktif'],
+      s.stat_guru && ['graduation-cap', s.stat_guru, 'Guru & tenaga pendidik'],
+      s.stat_prestasi && ['trophy', s.stat_prestasi, 'Prestasi diraih']
+    ].filter(Boolean);
+    $('#faktaIsi').innerHTML = it.map(x => '<div class="fk"><span class="fk-ic">' + ic(x[0]) + '</span><div><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></div></div>').join('');
+    $('#faktaIsi').closest('.fakta').hidden = !it.length;
+  }
+
+  // ---------- jenjang ----------
+  function jenjang() {
+    const L = D.jenjang || [];
+    tampilSeksi('jenjang', L.length);
+    $('#jjgIsi').innerHTML = L.map(j => {
+      const sk = j.singkatan || '', adaBiaya = sk && D.biaya.some(b => b.kategori === sk);
+      return '<article class="card jjg"><div class="jjg-media' + (j.gambar_id ? '' : ' tanpa') + '">' + (NC.img(j.gambar_id, j.nama, 900) || '<span class="jjg-huruf">' + esc(sk || String(j.nama).slice(0, 2)) + '</span>') +
+        (j.usia ? '<span class="jjg-usia">' + ic('user-round', 'ic-sm') + esc(j.usia) + '</span>' : '') + '</div>' +
+        '<div class="bd"><h3>' + esc(j.nama) + (sk ? ' <span class="muted">(' + esc(sk) + ')</span>' : '') + '</h3><p>' + esc(j.deskripsi) + '</p><ul class="jjg-info">' +
+        (j.kurikulum ? '<li>' + ic('book-open', 'ic-sm') + '<span>' + esc(j.kurikulum) + '</span></li>' : '') + (j.jam_belajar ? '<li>' + ic('clock', 'ic-sm') + '<span>' + esc(j.jam_belajar) + '</span></li>' : '') + '</ul>' +
+        '<div class="jjg-aksi"><a class="btn btn-navy btn-sm" href="#/daftar">Daftar' + (sk ? ' ' + esc(sk) : '') + '</a>' + (adaBiaya ? '<button type="button" class="btn btn-ghost btn-sm" data-biaya="' + esc(sk) + '">Lihat biaya' + ic('arrow-right', 'ic-sm') + '</button>' : '') + '</div></div></article>';
+    }).join('');
+  }
+  $('#jjgIsi').onclick = e => { const b = e.target.closest('[data-biaya]'); if (b) bukaBiaya(b.dataset.biaya); };
+
+  // ---------- sambutan kepala sekolah ----------
+  function sambutan() {
+    const s = D.settings, ada = !!(s.kepsek_sambutan && s.kepsek_nama);
+    tampilSeksi('sambutan', ada);
+    if (!ada) return;
+    const par = String(s.kepsek_sambutan).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), jab = s.kepsek_jabatan || 'Kepala Sekolah';
+    const isiPar = n => par.slice(0, n).map(x => '<p>' + esc(x) + '</p>').join('');
+    $('#sbtIsi').innerHTML = '<div class="sambutan"><figure class="sbt-foto">' + (NC.img(s.kepsek_foto_id, s.kepsek_nama, 800) || '<div class="sbt-ph">' + avatar(s.kepsek_nama, 'xl') + '</div>') +
+      '<figcaption><b>' + esc(s.kepsek_nama) + '</b><small>' + esc(jab) + '</small></figcaption></figure>' +
+      '<div class="sbt-teks"><span class="eyebrow">Sambutan ' + esc(jab) + '</span><h2>Selamat datang di ' + esc(s.nama_sekolah) + '</h2>' +
+      '<div class="sbt-kutip"><span class="sbt-q">' + ic('quote') + '</span><div id="sbtPar">' + isiPar(2) + '</div></div>' +
+      (par.length > 2 ? '<button type="button" class="btn btn-outline btn-sm" id="sbtLebih" aria-expanded="false">Baca sambutan lengkap' + ic('chevron-down') + '</button>' : '') +
+      '<p class="sbt-ttd">' + esc(s.kepsek_nama) + '<small>' + esc(jab) + ', ' + esc(s.nama_sekolah) + '</small></p></div></div>';
+    const b = $('#sbtLebih');
+    if (b) b.onclick = () => { const buka = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(buka)); $('#sbtPar').innerHTML = isiPar(buka ? par.length : 2); b.innerHTML = (buka ? 'Tutup' : 'Baca sambutan lengkap') + ic(buka ? 'chevron-up' : 'chevron-down'); };
+  }
+
+  // ---------- program unggulan ----------
   function keunggulan() {
     const k = D.settings.keunggulan || [];
-    $('#keunggulan').innerHTML = k.map(x => '<div class="kg"><span class="bulat">' + ic(x.ikon || 'star') + '</span><div><b>' + esc(x.judul) + '</b><small>' + esc(x.teks) + '</small></div></div>').join('');
-    $('#keunggulan').parentElement.parentElement.hidden = !k.length;
+    tampilSeksi('unggulan', k.length);
+    $('#keunggulan').innerHTML = k.map(x => '<article class="card ung"><span class="ung-ic">' + ic(ikonAda(x.ikon) ? x.ikon : 'star') + '</span><h3>' + esc(x.judul) + '</h3><p>' + esc(x.teks) + '</p></article>').join('');
   }
 
   function profil() {
@@ -102,26 +195,113 @@
     NC.dialog({ judul: k.nama, cls: 'lebar lightbox', isi: (NC.img(k.gambar_id, k.nama, 1600) || '') + '<p class="muted mt0" style="margin-top:14px">' + NC.tgl(k.tanggal, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '</p><p class="mb0">' + esc(k.deskripsi) + '</p>' });
   };
 
+  // ---------- ekstrakurikuler ----------
+  let katEks = 'Semua';
+  function ekskul() {
+    const L = D.ekskul || [];
+    tampilSeksi('ekskul', L.length);
+    if (!L.length) return;
+    const kat = ['Semua'].concat([...new Set(L.map(e => e.kategori).filter(Boolean))]);
+    if (!kat.includes(katEks)) katEks = 'Semua';
+    $('#eksFilter').innerHTML = kat.length > 2 ? kat.map(k => '<button type="button" class="chip" aria-pressed="' + (k === katEks) + '" data-k="' + esc(k) + '">' + esc(k) + '</button>').join('') : '';
+    $('#eksIsi').innerHTML = L.filter(e => katEks === 'Semua' || e.kategori === katEks).map(e => '<article class="card eks">' + (e.gambar_id ? '<div class="eks-foto">' + NC.img(e.gambar_id, e.nama, 600) + '</div>' : '') +
+      '<div class="eks-h"><span class="eks-ic">' + ic(ikonAda(e.ikon) ? e.ikon : 'star') + '</span><div><h3>' + esc(e.nama) + '</h3>' + (e.kategori ? '<small>' + esc(e.kategori) + '</small>' : '') + '</div></div>' +
+      (e.deskripsi ? '<p>' + esc(e.deskripsi) + '</p>' : '') + (e.jadwal ? '<span class="eks-jadwal">' + ic('calendar-days', 'ic-sm') + esc(e.jadwal) + '</span>' : '') + '</article>').join('');
+  }
+  $('#eksFilter').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { katEks = b.dataset.k; ekskul(); } };
+
+  // ---------- video profil (lite embed: gambar dulu, iframe saat diklik) ----------
+  function video() {
+    const s = D.settings, id = idYoutube(s.video_profil);
+    tampilSeksi('video', !!id);
+    if (!id) return;
+    $('#vidIsi').innerHTML = '<div class="vid-teks"><span class="eyebrow">Video Profil</span><h2>Lihat suasana belajar di ' + esc(s.nama_sekolah) + '</h2><p>' + esc(s.kunjungan_info || 'Kenali ruang kelas, laboratorium, dan kegiatan siswa kami dari dekat.') + '</p>' +
+      '<a class="btn btn-gold btn-pill" href="' + esc(linkKunjungan()) + '"' + atrKunjungan() + '>' + ic('calendar-check') + 'Jadwalkan Kunjungan</a></div>' +
+      '<div class="vid-box" id="vidBox"><button type="button" class="vid-play" id="vidPlay" aria-label="Putar video profil sekolah"><img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy" decoding="async"><span class="vid-ikon">' + ic('play') + '</span></button></div>';
+    $('#vidPlay').onclick = () => { $('#vidBox').innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0" title="Video profil ' + esc(s.nama_sekolah) + '" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>'; };
+  }
+
+  // ---------- guru & tenaga pendidik ----------
+  let guruSemua = false;
+  function guru() {
+    const L = D.guru || [];
+    tampilSeksi('guru', L.length);
+    if (!L.length) return;
+    $('#guruIsi').innerHTML = L.slice(0, guruSemua ? L.length : 8).map(g => '<article class="card gru"><div class="gru-foto">' + (NC.img(g.gambar_id, g.nama, 500) || avatar(g.nama, 'lg')) + '</div>' +
+      '<h3>' + esc(g.nama) + '</h3>' + (g.jabatan ? '<p class="gru-jab">' + esc(g.jabatan) + '</p>' : '') + (g.mapel ? '<span class="pill p-gold">' + esc(g.mapel) + '</span>' : '') + (g.pendidikan ? '<small>' + esc(g.pendidikan) + '</small>' : '') + '</article>').join('') +
+      (L.length > 8 && !guruSemua ? '<div class="semua"><button type="button" class="btn btn-outline" id="guruLebih">Lihat semua ' + L.length + ' pendidik' + ic('chevron-down') + '</button></div>' : '');
+    const b = $('#guruLebih'); if (b) b.onclick = () => { guruSemua = true; guru(); };
+  }
+
+  // ---------- testimoni ----------
+  function testimoni() {
+    const L = D.testimoni || [];
+    tampilSeksi('testimoni', L.length);
+    $('#tstIsi').innerHTML = L.map(t => '<figure class="card tst"><span class="tst-q">' + ic('quote') + '</span><blockquote>' + esc(t.isi) + '</blockquote><figcaption>' +
+      (t.gambar_id ? '<span class="av av-md">' + NC.img(t.gambar_id, t.nama, 200) + '</span>' : avatar(t.nama, 'md')) + '<div><b>' + esc(t.nama) + '</b><small>' + esc(t.peran) + '</small></div></figcaption></figure>').join('');
+  }
+
   function kartuBerita(b, utama) {
     return '<a class="card brt' + (utama ? ' utama' : '') + '" href="#/berita/' + encodeURIComponent(b.slug) + '"><div class="media">' + (NC.img(b.gambar_id, b.judul, utama ? 1400 : 800) || '<div class="thumb-ph" style="height:100%">' + ic('newspaper', 'ic-lg') + '</div>') + '</div><div class="bd"><div class="meta">' + (b.kategori ? '<span class="pill p-gold">' + esc(b.kategori) + '</span>' : '') + '<span>' + NC.tgl(b.tanggal) + '</span></div><h3>' + esc(b.judul) + '</h3><p>' + esc(b.ringkasan) + '</p><span class="lanjut">Baca selengkapnya' + ic('arrow-right', 'ic-sm') + '</span></div></a>';
   }
   function berita() {
-    $('#brtIsi').innerHTML = D.berita.length ? D.berita.slice(0, 7).map((b, i) => kartuBerita(b, i === 0 && D.berita.length > 2)).join('') : kosong('newspaper', 'Belum ada berita', 'Kabar terbaru sekolah akan tampil di sini.');
+    $('#brtIsi').innerHTML = D.berita.length ? D.berita.slice(0, 5).map((b, i) => kartuBerita(b, i === 0 && D.berita.length > 2)).join('') : kosong('newspaper', 'Belum ada berita', 'Kabar terbaru sekolah akan tampil di sini.');
   }
 
-  let katBiaya = null;
+  // ---------- agenda & ajakan kunjungan ----------
+  function agenda() {
+    const t = hariIni(), L = (D.agenda || []).filter(a => String(a.tanggal) >= t).slice(0, 5), s = D.settings;
+    $('#agdIsi').innerHTML = '<div class="card agd"><h3>' + ic('calendar-days') + 'Agenda Sekolah</h3>' + (L.length ? '<ul class="agd-list">' + L.map(a => {
+      const d = new Date(String(a.tanggal).slice(0, 10) + 'T00:00:00');
+      return '<li><div class="agd-tgl"><b>' + d.getDate() + '</b><small>' + BULAN[d.getMonth()] + '</small></div><div class="agd-isi"><span class="agd-judul">' + esc(a.judul) + '</span><small>' + [a.waktu, a.lokasi].filter(Boolean).map(esc).join(' · ') + '</small>' + (a.kategori ? '<span class="agd-kat">' + esc(a.kategori) + '</span>' : '') + '</div></li>';
+    }).join('') + '</ul>' : '<p class="muted fs13 mb0">Belum ada agenda terdekat.</p>') + '</div>' +
+      '<div class="card kunjungan"><span class="kj-ic">' + ic('calendar-check') + '</span><h3>Kunjungi sekolah kami</h3><p>' + esc(s.kunjungan_info || 'Lihat langsung suasana belajar dan bertemu guru kami.') + '</p><a class="btn btn-gold btn-block" href="' + esc(linkKunjungan()) + '"' + atrKunjungan() + '>' + ic('calendar-check') + 'Jadwalkan Kunjungan</a></div>';
+  }
+
+  // ---------- biaya: ringkas per jenjang, rincian di dialog ----------
   function biaya() {
     const kat = [...new Set(D.biaya.map(b => b.kategori))];
-    if (!kat.length) { $('#byIsi').innerHTML = kosong('wallet', 'Informasi biaya belum tersedia', 'Silakan hubungi sekolah untuk rincian biaya.'); return; }
-    if (!kat.includes(katBiaya)) katBiaya = kat[0];
-    const rows = D.biaya.filter(b => b.kategori === katBiaya), total = rows.reduce((a, b) => a + (+b.nominal || 0), 0);
-    $('#byIsi').innerHTML = '<div class="seg tab-by" role="group" aria-label="Pilih jenjang">' + kat.map(k => '<button aria-pressed="' + (k === katBiaya) + '" data-k="' + esc(k) + '">' + esc(k) + '</button>').join('') + '</div>' +
-      '<div class="card by-tabel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Komponen</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody>' +
-      rows.map(r => '<tr><td class="fw6">' + esc(r.komponen) + '</td><td class="ket">' + esc(r.keterangan) + '</td><td class="by-nom">' + NC.rp(r.nominal) + '</td></tr>').join('') +
-      '<tr class="total"><td>Total ' + esc(katBiaya) + '</td><td class="ket"></td><td class="by-nom">' + NC.rp(total) + '</td></tr></tbody></table></div></div>' +
-      '<p class="by-catat">' + ic('info', 'ic-sm') + 'Biaya dapat berubah sewaktu-waktu. Tersedia skema angsuran & beasiswa — hubungi bagian keuangan sekolah.</p>';
+    tampilSeksi('biaya', kat.length);
+    if (!kat.length) return;
+    const cari = (rows, re) => rows.find(r => re.test(r.komponen));
+    $('#byIsi').innerHTML = '<div class="grid-by">' + kat.map(k => {
+      const rows = D.biaya.filter(b => b.kategori === k), spp = cari(rows, /spp|bulanan/i), pangkal = cari(rows, /pangkal|gedung|masuk/i);
+      const total = rows.reduce((a, b) => a + (+b.nominal || 0), 0), j = (D.jenjang || []).find(x => x.singkatan === k);
+      return '<article class="card by-kartu"><div class="by-h"><span class="by-jj">' + esc(k) + '</span>' + (j ? '<small>' + esc(j.nama) + '</small>' : '') + '</div>' +
+        (spp ? '<div class="by-utama"><small>' + esc(spp.komponen) + '</small><b>' + NC.rp(spp.nominal) + '</b><span>per bulan</span></div>' : '') +
+        '<ul class="by-list">' + (pangkal ? '<li><span>' + esc(pangkal.komponen) + '</span><b>' + NC.rp(pangkal.nominal) + '</b></li>' : '') + '<li><span>Total biaya awal</span><b>' + NC.rp(total) + '</b></li></ul>' +
+        '<button type="button" class="btn btn-outline btn-block" data-biaya="' + esc(k) + '">Lihat rincian biaya</button></article>';
+    }).join('') + '</div><p class="by-catat">' + ic('info', 'ic-sm') + '<span>Biaya dapat berubah sewaktu-waktu. Uang pangkal dapat diangsur dan tersedia beasiswa prestasi — lihat <a href="#/faq">tanya jawab</a> atau hubungi bagian keuangan.</span></p>';
   }
-  $('#byIsi').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { katBiaya = b.dataset.k; biaya(); } };
+  function bukaBiaya(k) {
+    const rows = D.biaya.filter(b => b.kategori === k); if (!rows.length) return;
+    const total = rows.reduce((a, b) => a + (+b.nominal || 0), 0);
+    NC.dialog({ judul: 'Rincian Biaya ' + k, ikon: 'wallet', cls: 'lebar', isi: '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Komponen</th><th>Keterangan</th><th style="text-align:right">Nominal</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><td class="fw6">' + esc(r.komponen) + '</td><td class="ket">' + esc(r.keterangan) + '</td><td class="by-nom">' + NC.rp(r.nominal) + '</td></tr>').join('') +
+      '<tr class="total"><td>Total biaya awal ' + esc(k) + '</td><td class="ket"></td><td class="by-nom">' + NC.rp(total) + '</td></tr></tbody></table></div><p class="by-catat">' + ic('info', 'ic-sm') + '<span>Biaya dapat berubah sewaktu-waktu. Tersedia skema angsuran & beasiswa.</span></p>',
+      kaki: '<button class="btn btn-ghost" data-tutup>Tutup</button><a class="btn btn-gold" href="#/daftar" data-tutup>Daftar Sekarang</a>' });
+  }
+  $('#byIsi').onclick = e => { const b = e.target.closest('[data-biaya]'); if (b) bukaBiaya(b.dataset.biaya); };
+
+  // ---------- tanya jawab ----------
+  function faq() {
+    const L = D.faq || [], wa = waNo();
+    tampilSeksi('faq', L.length);
+    if (!L.length) return;
+    $('#faqIsi').innerHTML = '<div class="faq-kiri"><span class="eyebrow">Tanya Jawab</span><h2>Pertanyaan yang sering diajukan</h2><p class="muted">Belum menemukan jawaban? Panitia PPDB siap membantu pada jam layanan.</p>' +
+      (wa ? '<a class="btn btn-wa" href="' + NC.waLink(wa, 'Halo panitia PPDB, saya ingin bertanya: ') + '" target="_blank" rel="noopener">' + ic('message-circle') + 'Tanya via WhatsApp</a>' : '<a class="btn btn-outline" href="#/kontak">Hubungi kami</a>') + '</div>' +
+      '<div class="faq-list">' + L.map((f, i) => '<details class="faq-it"' + (i === 0 ? ' open' : '') + '><summary><span>' + esc(f.pertanyaan) + '</span>' + ic('chevron-down', 'faq-chev') + '</summary><div class="faq-jwb">' + NC.paragraf(f.jawaban) + '</div></details>').join('') + '</div>';
+  }
+
+  // ---------- mitra ----------
+  function mitra() {
+    const L = D.mitra || [];
+    tampilSeksi('mitra', L.length);
+    $('#mitraIsi').innerHTML = L.length ? '<p class="mitra-judul">Berkolaborasi dengan</p><div class="mitra-list">' + L.map(m => {
+      const isi = m.gambar_id ? NC.img(m.gambar_id, m.nama, 320) : '<span>' + esc(m.nama) + '</span>';
+      return /^https?:\/\//i.test(m.tautan || '') ? '<a class="mitra-it" href="' + esc(m.tautan) + '" target="_blank" rel="noopener" title="' + esc(m.nama) + '">' + isi + '</a>' : '<div class="mitra-it" title="' + esc(m.nama) + '">' + isi + '</div>';
+    }).join('') + '</div>' : '';
+  }
 
   function ppdbBanner() {
     const p = D.ppdb || {}, per = p.periode;
@@ -144,19 +324,25 @@
 
   function kontak() {
     const k = D.kontak || {}, wa = waNo();
+    const koord = (v, maks) => { const t = String(v == null ? '' : v).trim().replace(',', '.'); return /^-?\d{1,3}(\.\d+)?$/.test(t) && Math.abs(+t) <= maks ? t : ''; };
+    const lat = koord(k.lat, 90), lng = koord(k.lng, 180), q = lat && lng ? lat + ',' + lng : (k.alamat || '');
     const item = (ik, l, v, href) => v ? '<div class="card ktk"><span class="bulat">' + ic(ik) + '</span><div><b>' + l + '</b>' + (href ? '<a href="' + esc(href) + '">' + esc(v) + '</a>' : '<span>' + esc(v) + '</span>') + '</div></div>' : '';
     $('#ktkIsi').innerHTML = '<div class="ktk-list">' + item('map-pin', 'Alamat', k.alamat) + item('phone', 'Telepon', k.telepon, 'tel:' + String(k.telepon || '').replace(/[^\d+]/g, '')) + item('mail', 'Email', k.email, 'mailto:' + (k.email || '')) + item('clock', 'Jam Layanan', k.jam_layanan) +
       (wa ? '<a class="btn btn-block" style="background:#16A34A;color:#fff;min-height:52px" href="' + NC.waLink(wa, 'Halo, saya ingin bertanya tentang ' + (D.settings.nama_sekolah || 'sekolah')) + '" target="_blank" rel="noopener">' + ic('message-circle') + 'Chat WhatsApp Sekolah</a>' : '') + '</div>' +
-      '<div class="peta">' + (k.lat && k.lng ? '<iframe title="Peta lokasi sekolah" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=' + encodeURIComponent(k.lat + ',' + k.lng) + '&z=16&output=embed"></iframe>' : '<div class="empty">' + ic('map') + '<p>Lokasi belum diatur.</p></div>') + '</div>';
+      '<div class="peta">' + (q ? '<iframe title="Peta lokasi sekolah" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&z=16&hl=id&output=embed"></iframe><a class="peta-buka" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">' + ic('map-pin', 'ic-sm') + 'Petunjuk arah</a>' : '<div class="empty">' + ic('map') + '<p>Lokasi belum diatur.</p></div>') + '</div>';
     ['#navWa', '#fabWa'].forEach(s => { const a = $(s); a.hidden = !wa; if (wa) a.href = NC.waLink(wa); });
   }
 
   function footer() {
     const s = D.settings, k = D.kontak || {}, so = k.sosmed || {};
-    $('#footer').innerHTML = '<div class="wrap"><div class="foot-grid"><div><div class="row" style="margin-bottom:12px"><span class="brand-logo">' + (s.logo_id ? NC.img(s.logo_id, 'Logo', 160) : ic('graduation-cap')) + '</span><b style="color:#fff;font-family:var(--font-h);font-size:17px">' + esc(s.nama_sekolah) + '</b></div><p>' + esc(s.tagline) + '</p><div class="foot-sos">' + ['instagram', 'youtube', 'facebook'].filter(x => so[x]).map(x => '<a href="' + esc(so[x]) + '" target="_blank" rel="noopener" aria-label="' + x + '">' + ic(x, 'ic-sm') + '</a>').join('') + '</div></div>' +
-      '<div><h3>Tautan Cepat</h3><ul>' + [['profil', 'Profil'], ['prestasi', 'Prestasi'], ['fasilitas', 'Fasilitas'], ['berita', 'Berita'], ['biaya', 'Biaya']].map(x => '<li><a href="#/' + x[0] + '">' + x[1] + '</a></li>').join('') + '</ul></div>' +
-      '<div><h3>Kontak</h3><ul>' + (k.alamat ? '<li>' + esc(k.alamat) + '</li>' : '') + (k.telepon ? '<li>' + esc(k.telepon) + '</li>' : '') + (k.email ? '<li><a href="mailto:' + esc(k.email) + '">' + esc(k.email) + '</a></li>' : '') + '</ul></div>' +
-      '<div><h3>PPDB</h3><ul><li><a href="#/daftar">Formulir Pendaftaran</a></li><li><a href="#/cek">Cek Status Pendaftaran</a></li><li><a href="#/kontak">Tanya Panitia</a></li><li><a href="#/privasi">Kebijakan Privasi</a></li></ul><button class="btn btn-gold btn-sm" id="btnPasang" hidden style="margin-top:14px">' + ic('download') + 'Pasang Aplikasi</button></div></div>' +
+    const tautan = arr => arr.filter(x => !SEMBUNYI.has(x[0])).map(x => '<li><a href="#/' + x[0] + '">' + x[1] + '</a></li>').join('');
+    const identitas = [s.npsn ? 'NPSN ' + esc(s.npsn) : '', s.akreditasi ? 'Terakreditasi ' + esc(s.akreditasi) : ''].filter(Boolean).join(' · ');
+    $('#footer').innerHTML = '<div class="wrap"><div class="foot-grid"><div><div class="row" style="margin-bottom:12px"><span class="brand-logo">' + (s.logo_id ? NC.img(s.logo_id, 'Logo', 160) : ic('graduation-cap')) + '</span><b style="color:#fff;font-family:var(--font-h);font-size:17px">' + esc(s.nama_sekolah) + '</b></div><p>' + esc(s.tagline) + '</p>' +
+      (identitas || s.nama_yayasan ? '<p class="foot-id">' + (identitas ? identitas + '<br>' : '') + (s.sk_akreditasi ? '<small>' + esc(s.sk_akreditasi) + '</small><br>' : '') + (s.nama_yayasan ? 'Di bawah naungan ' + esc(s.nama_yayasan) : '') + '</p>' : '') +
+      '<div class="foot-sos">' + ['instagram', 'youtube', 'facebook'].filter(x => /^https?:\/\//.test(so[x] || '')).map(x => '<a href="' + esc(so[x]) + '" target="_blank" rel="noopener" aria-label="' + x + '">' + ic(x, 'ic-sm') + '</a>').join('') + '</div></div>' +
+      '<div><h3>Jelajahi</h3><ul>' + tautan([['sambutan', 'Sambutan Kepala Sekolah'], ['jenjang', 'Jenjang Pendidikan'], ['guru', 'Guru & Tenaga Pendidik'], ['prestasi', 'Prestasi'], ['ekskul', 'Ekstrakurikuler'], ['berita', 'Berita & Agenda']]) + '</ul></div>' +
+      '<div><h3>Kontak</h3><ul>' + (k.alamat ? '<li>' + esc(k.alamat) + '</li>' : '') + (k.telepon ? '<li>' + esc(k.telepon) + '</li>' : '') + (k.email ? '<li><a href="mailto:' + esc(k.email) + '">' + esc(k.email) + '</a></li>' : '') + (k.jam_layanan ? '<li>' + esc(k.jam_layanan) + '</li>' : '') + '</ul></div>' +
+      '<div><h3>PPDB</h3><ul>' + tautan([['ppdb', 'Info PPDB'], ['biaya', 'Biaya Pendidikan'], ['faq', 'Tanya Jawab']]) + '<li><a href="#/daftar">Formulir Pendaftaran</a></li><li><a href="#/cek">Cek Status Pendaftaran</a></li><li><a href="#/privasi">Kebijakan Privasi</a></li></ul><button class="btn btn-gold btn-sm" id="btnPasang" hidden style="margin-top:14px">' + ic('download') + 'Pasang Aplikasi</button></div></div>' +
       '<div class="foot-bawah"><span>© ' + new Date().getFullYear() + ' ' + esc(s.nama_sekolah) + (s.npsn ? ' · NPSN ' + esc(s.npsn) : '') + '</span><span><a href="./admin.html">Masuk Pengelola</a>' + (NC.demo ? ' · <b style="color:var(--gold)">Mode Demo</b>' : '') + '</span></div></div>';
     const bp = $('#btnPasang'); bp.hidden = !NC.promptPasang; bp.onclick = NC.pasangAplikasi;
   }
@@ -166,14 +352,39 @@
 
   function renderSemua(d) {
     D = d;
-    brand(d.settings); topbar(); hero(); keunggulan(); profil(); fasilitas(); prestasi(); kegiatan(); berita(); biaya(); ppdbBanner(); kontak(); footer(); menuHp();
+    brand(d.settings); topbar(); hero(); fakta(); jenjang(); sambutan(); profil(); keunggulan(); prestasi(); fasilitas(); ekskul(); kegiatan(); video(); guru(); testimoni(); berita(); agenda(); ppdbBanner(); biaya(); faq(); mitra(); kontak();
+    menuUtama(); footer(); menuHp();
     const r = NC.rute(); if (r.path[0] === 'berita' && r.path[1]) halBerita(r.path[1]);
     if (r.path[0] === 'privasi') halPrivasi();
   }
 
   // ---------- menu seluler ----------
+  // ---------- menu utama berkelompok (dropdown) ----------
+  const tampak = g => g[1].filter(x => !SEMBUNYI.has(x[0]));
+  function menuUtama() {
+    $('#menu').innerHTML = '<a href="#/beranda" data-s="beranda">Beranda</a>' + GRUP.map((g, i) => {
+      const it = tampak(g); if (!it.length) return '';
+      return '<div class="dd" data-g="' + i + '"><button type="button" class="dd-btn" aria-expanded="false" aria-controls="dd' + i + '">' + g[0] + ic('chevron-down', 'ic-sm') + '</button>' +
+        '<div class="dd-menu" id="dd' + i + '">' + it.map(x => '<a href="#/' + x[0] + '" data-s="' + x[0] + '">' + ic(x[2]) + '<span>' + x[1] + '</span></a>').join('') + '</div></div>';
+    }).join('') + '<a href="#/kontak" data-s="kontak">Kontak</a>';
+  }
+  menuUtama();
+  const tutupDD = () => $$('#menu .dd.buka').forEach(d => { d.classList.remove('buka'); d.querySelector('.dd-btn').setAttribute('aria-expanded', 'false'); });
+  $('#menu').addEventListener('click', e => {
+    const b = e.target.closest('.dd-btn');
+    if (b) { const dd = b.parentElement, buka = !dd.classList.contains('buka'); tutupDD(); if (buka) { dd.classList.add('buka'); b.setAttribute('aria-expanded', 'true'); } return; }
+    const a = e.target.closest('.dd-menu a');
+    if (a) { tutupDD(); const dd = a.closest('.dd'); dd.classList.add('tutup-paksa'); dd.addEventListener('mouseleave', () => dd.classList.remove('tutup-paksa'), { once: true }); if (document.activeElement) document.activeElement.blur(); }
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('#menu .dd')) tutupDD(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#menu .dd.buka'); tutupDD(); if (o) o.querySelector('.dd-btn').focus(); } });
+
+  // ---------- menu seluler (laci) ----------
   function menuHp() {
-    $('#menuHpIsi').innerHTML = [['beranda', 'home', 'Beranda'], ['profil', 'school', 'Profil'], ['prestasi', 'trophy', 'Prestasi'], ['fasilitas', 'building-2', 'Fasilitas'], ['berita', 'newspaper', 'Berita'], ['kegiatan', 'camera', 'Kegiatan'], ['biaya', 'wallet', 'Biaya'], ['kontak', 'phone', 'Kontak'], ['daftar', 'clipboard-list', 'Daftar PPDB'], ['cek', 'search', 'Cek Status']].map(x => '<a href="#/' + x[0] + '">' + ic(x[1]) + x[2] + '</a>').join('');
+    $('#menuHpIsi').innerHTML = '<a href="#/beranda" data-s="beranda">' + ic('home') + 'Beranda</a>' + GRUP.map(g => {
+      const it = tampak(g); if (!it.length) return '';
+      return '<p class="menu-hp-grup">' + g[0] + '</p>' + it.map(x => '<a href="#/' + x[0] + '" data-s="' + x[0] + '">' + ic(x[2]) + x[1] + '</a>').join('');
+    }).join('') + '<p class="menu-hp-grup">Lainnya</p><a href="#/kontak" data-s="kontak">' + ic('phone') + 'Kontak & Lokasi</a>';
     $('#menuHpIsi').insertAdjacentHTML('beforeend', '<button type="button" class="menu-hp-tema" id="mTema"></button>');
     $('#mTema').onclick = () => { NC.tema.ganti(); ikonTema(); };
     ikonTema();
@@ -185,7 +396,9 @@
 
   // ---------- penanda menu aktif saat gulir ----------
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
-    if (e.isIntersecting) $$('#menu a').forEach(a => a.classList.toggle('aktif', a.dataset.s === e.target.id));
+    if (!e.isIntersecting) return;
+    $$('#menu a').forEach(a => a.classList.toggle('aktif', a.dataset.s === e.target.id));
+    $$('#menu .dd').forEach(d => d.classList.toggle('aktif', !!d.querySelector('a[data-s="' + e.target.id + '"]')));
   }), { rootMargin: '-45% 0px -50% 0px' }) : null;
   if (io) SEKSI.forEach(s => { const el = document.getElementById(s); if (el) io.observe(el); });
 

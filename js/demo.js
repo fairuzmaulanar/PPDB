@@ -5,10 +5,12 @@
    ========================================================================== */
 (function () {
   'use strict';
-  const KUNCI = 'nc_demo_db_v1';
+  const KUNCI = 'nc_demo_db_v2';
   const STATUS = ['Baru', 'Diverifikasi', 'Diterima', 'Ditolak', 'Cadangan'];
-  const KONTEN = { hero: 'Hero', profil: 'Profil', prestasi: 'Prestasi', fasilitas: 'Fasilitas', berita: 'Berita', kegiatan: 'Kegiatan', biaya: 'Biaya', kontak: 'Kontak' };
-  const PUB = ['nama_sekolah', 'singkatan', 'tagline', 'deskripsi', 'logo_id', 'warna_primer', 'warna_aksen', 'mode_default', 'jenjang', 'akreditasi', 'npsn', 'wa_admin', 'stat_siswa', 'stat_guru', 'stat_prestasi', 'keunggulan', 'kebijakan_privasi', 'privasi_diperbarui', 'masa_simpan_bulan', 'turnstile_site_key'];
+  const KONTEN = { hero: 'Hero', profil: 'Profil', prestasi: 'Prestasi', fasilitas: 'Fasilitas', berita: 'Berita', kegiatan: 'Kegiatan', biaya: 'Biaya', kontak: 'Kontak', jenjang: 'Jenjang', guru: 'Guru', testimoni: 'Testimoni', ekskul: 'Ekskul', agenda: 'Agenda', faq: 'Faq', mitra: 'Mitra' };
+  const LEMBAR_DUMMY = ['Hero', 'Profil', 'Prestasi', 'Fasilitas', 'Berita', 'Kegiatan', 'Biaya', 'Kontak', 'Jenjang', 'Guru', 'Testimoni', 'Ekskul', 'Agenda', 'Faq', 'Mitra', 'Periode_PPDB', 'Form_Schema', 'Pendaftar', 'Notifikasi_Log'];
+  const SETTING_CONTOH = ['kepsek_nama', 'kepsek_sambutan', 'nama_yayasan', 'sk_akreditasi', 'tahun_berdiri', 'kota', 'kunjungan_info'];
+  const PUB = ['nama_sekolah', 'singkatan', 'tagline', 'deskripsi', 'logo_id', 'warna_primer', 'warna_aksen', 'mode_default', 'jenjang', 'akreditasi', 'npsn', 'wa_admin', 'stat_siswa', 'stat_guru', 'stat_prestasi', 'keunggulan', 'kebijakan_privasi', 'privasi_diperbarui', 'masa_simpan_bulan', 'turnstile_site_key', 'tahun_berdiri', 'kota', 'nama_yayasan', 'sk_akreditasi', 'kepsek_nama', 'kepsek_jabatan', 'kepsek_foto_id', 'kepsek_sambutan', 'video_profil', 'kunjungan_info'];
   const pad = n => String(n).padStart(2, '0');
   const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00+07:00';
   const tgl = off => { const d = new Date(Date.now() + off * 864e5); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
@@ -27,7 +29,7 @@
       db[k] = S[k].map(r => {
         const o = Object.assign({}, r);
         if (o.gambar_id) o.gambar_id = gbr(o.gambar_id);
-        if ((k === 'Berita' || k === 'Kegiatan') && o.tanggal) o.tanggal = tgl(+o.tanggal);
+        if ((k === 'Berita' || k === 'Kegiatan' || k === 'Agenda') && o.tanggal) o.tanggal = tgl(+o.tanggal);
         if (k === 'Periode_PPDB') { o.tanggal_buka = tgl(+o.tanggal_buka) + 'T00:00'; o.tanggal_tutup = tgl(+o.tanggal_tutup) + 'T23:59'; }
         if (k === 'Pendaftar') { o.tanggal_daftar = waktu(o.tanggal_daftar); o.diperbarui_pada = waktu(o.diperbarui_pada); }
         if (k === 'Notifikasi_Log') { o.waktu = waktu(o.waktu); if (o.dikirim_pada) o.dikirim_pada = waktu(o.dikirim_pada); }
@@ -48,6 +50,7 @@
     return db;
   }
   let DB = (NC.ls.get(KUNCI, null)) || bangun();
+  LEMBAR_DUMMY.forEach(n => { if (!DB[n]) DB[n] = []; });
   const simpan = () => NC.ls.set(KUNCI, DB);
   const set = () => DB.settings;
   const audit = (s, aksi, entitas, detail) => { DB.Audit_Log.push({ waktu: now(), aktor: s ? s.email : 'publik', aksi, entitas, detail: typeof detail === 'string' ? detail : JSON.stringify(detail || {}) }); };
@@ -114,7 +117,7 @@
       const st = set(), s = {}; PUB.forEach(k => { s[k] = st[k] || ''; });
       try { s.keunggulan = JSON.parse(s.keunggulan || '[]'); } catch (e) { s.keunggulan = []; }
       const a = r => b(r.aktif), k = DB.Kontak[0] || {};
-      return { settings: s, hero: urut(DB.Hero.filter(a)), profil: urut(DB.Profil)[0] || {}, prestasi: urut(DB.Prestasi.filter(a)), fasilitas: urut(DB.Fasilitas.filter(a)), berita: DB.Berita.filter(r => r.status === 'terbit').sort((x, y) => y.tanggal.localeCompare(x.tanggal)), kegiatan: urut(DB.Kegiatan.filter(a)), biaya: urut(DB.Biaya.filter(a)), kontak: Object.assign({}, k, { sosmed: (() => { try { return JSON.parse(k.sosmed || '{}'); } catch (e) { return {}; } })() }), ppdb: ppdb() };
+      return { settings: s, hero: urut(DB.Hero.filter(a)), profil: urut(DB.Profil)[0] || {}, prestasi: urut(DB.Prestasi.filter(a)), fasilitas: urut(DB.Fasilitas.filter(a)), berita: DB.Berita.filter(r => r.status === 'terbit').sort((x, y) => y.tanggal.localeCompare(x.tanggal)), kegiatan: urut(DB.Kegiatan.filter(a)), biaya: urut(DB.Biaya.filter(a)), jenjang: urut(DB.Jenjang.filter(a)), guru: urut(DB.Guru.filter(a)), testimoni: urut(DB.Testimoni.filter(a)), ekskul: urut(DB.Ekskul.filter(a)), agenda: DB.Agenda.filter(a).sort((x, y) => String(x.tanggal).localeCompare(String(y.tanggal))), faq: urut(DB.Faq.filter(a)), mitra: urut(DB.Mitra.filter(a)), kontak: Object.assign({}, k, { sosmed: (() => { try { return JSON.parse(k.sosmed || '{}'); } catch (e) { return {}; } })() }), ppdb: ppdb() };
     },
     'public.form': () => { const p = ppdb(); if (!p.buka) return { buka: false, berikutnya: p.berikutnya }; const f = form(p.periode.id); return { buka: true, periode: p.periode, versi: f.versi, fields: f.fields }; },
     'ppdb.daftar': (d) => {
@@ -140,11 +143,16 @@
     },
     'notif.proses': () => ({ diproses: 0 }),
     'batch': (d, s) => Promise.all((d.calls || []).slice(0, 8).map(async c => { try { return { success: true, data: await jalan(c.action, c.data || {}, s) }; } catch (e) { return { success: false, message: e.message }; } })),
-    'konten.all': () => { const o = {}; Object.keys(KONTEN).forEach(k => { o[k] = k === 'berita' ? DB.Berita.slice().sort((a, b) => b.tanggal.localeCompare(a.tanggal)) : urut(DB[KONTEN[k]]); }); return salin(o); },
+    'konten.all': () => { const o = {}; Object.keys(KONTEN).forEach(k => { o[k] = k === 'berita' ? DB.Berita.slice().sort((a, b) => b.tanggal.localeCompare(a.tanggal)) : k === 'agenda' ? DB.Agenda.slice().sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal))) : urut(DB[KONTEN[k]]); }); return salin(o); },
     'konten.simpan': (d, s) => {
       const n = KONTEN[d.section]; if (!n) err('VALIDASI', 'Section tidak dikenal.');
       const it = Object.assign({}, d.item), arr = DB[n];
       if (d.section === 'kontak' && it.sosmed && typeof it.sosmed === 'object') it.sosmed = JSON.stringify(it.sosmed);
+      const wajib = { jenjang: 'nama', guru: 'nama', testimoni: 'isi', ekskul: 'nama', agenda: 'judul', faq: 'pertanyaan', mitra: 'nama' }[d.section];
+      if (wajib && !it.id && !String(it[wajib] || '').trim()) err('VALIDASI', 'Kolom ' + wajib + ' wajib diisi.');
+      if (d.section === 'kontak') ['lat', 'lng'].forEach(k => { if (it[k] === undefined) return; const v = String(it[k]).trim().replace(',', '.'); if (v && !(/^-?\d{1,3}(\.\d+)?$/.test(v) && Math.abs(+v) <= (k === 'lat' ? 90 : 180))) err('VALIDASI', (k === 'lat' ? 'Latitude' : 'Longitude') + ' tidak valid. Contoh: -6.2415 dan 106.8021 (pakai titik).'); it[k] = v; });
+      if (d.section === 'agenda' && it.tanggal !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(it.tanggal)) err('VALIDASI', 'Tanggal agenda wajib diisi (format tanggal).');
+      if (d.section === 'mitra' && it.tautan && !/^https?:\/\//i.test(it.tautan)) it.tautan = 'https://' + it.tautan;
       if (d.section === 'berita') { it.slug = String(it.slug || it.judul || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'berita'; if (!it.id) { it.tanggal = it.tanggal || tgl(0); it.status = it.status || 'draf'; } }
       let h = arr.find(r => r.id === it.id); const ada = !!h;
       if (h) Object.assign(h, it); else { delete it.id; h = Object.assign({ id: id(d.section.slice(0, 3).toUpperCase()), urutan: String(arr.length + 1), aktif: 'TRUE', is_dummy: 'FALSE' }, it); arr.push(h); }
@@ -199,9 +207,9 @@
     'notif.log': (d) => DB.Notifikasi_Log.slice().reverse().filter(x => (!d.status || x.status === d.status) && (!d.kanal || x.kanal === d.kanal)).slice(0, 300).map(x => Object.assign({}, x, { cuplikan: String(x.pesan || '').slice(0, 140) })),
     'notif.ulang': (d, s) => { let n = 0; DB.Notifikasi_Log.forEach(x => { if (x.status === 'Gagal' && (!d.ids || !d.ids.length || d.ids.includes(x.id))) { n++; const ok = x.kanal === 'email' || !!DB.props.FONNTE_TOKEN; x.status = ok ? 'Terkirim' : 'Gagal'; x.percobaan_ke = '1'; x.pesan_error = ok ? '' : 'Token Fonnte belum diatur'; x.dikirim_pada = ok ? now() : ''; } }); audit(s, 'ULANG_NOTIFIKASI', 'Notifikasi_Log', { diproses: n }); simpan(); return { diproses: n, log: H['notif.log']({}) }; },
     'pengaturan.get': () => ({ settings: salin(set()), info: { versi: '1.0.0-demo', spreadsheet_url: '', folder_url: '', zona_waktu: 'Asia/Jakarta' } }),
-    'pengaturan.simpan': (d, s) => { const x = d.data || {}; ['warna_primer', 'warna_aksen'].forEach(k => { if (x[k] && !/^#[0-9a-fA-F]{6}$/.test(x[k])) err('VALIDASI', 'Format warna harus HEX, contoh #1E3A5F.'); }); if (x.masa_simpan_bulan !== undefined && x.masa_simpan_bulan !== '' && !/^\d{1,3}$/.test(x.masa_simpan_bulan)) err('VALIDASI', 'Masa simpan data harus berupa angka bulan (1–120).'); if (x.kebijakan_privasi !== undefined && x.kebijakan_privasi !== (set().kebijakan_privasi || '')) set().privasi_diperbarui = tgl(0); PUB.filter(k => k !== 'turnstile_site_key' && k !== 'privasi_diperbarui').concat(['app_url']).forEach(k => { if (x[k] !== undefined) set()[k] = typeof x[k] === 'object' ? JSON.stringify(x[k]) : String(x[k]); }); audit(s, 'UBAH_PENGATURAN', 'Pengaturan', { kunci: Object.keys(x) }); simpan(); return salin(set()); },
-    'dummy.ringkasan': () => { const o = { sheet: {}, total: 0, file: 0, status: set().status_dummy }; ['Hero', 'Profil', 'Prestasi', 'Fasilitas', 'Berita', 'Kegiatan', 'Biaya', 'Kontak', 'Periode_PPDB', 'Form_Schema', 'Pendaftar', 'Notifikasi_Log'].forEach(n => { const c = DB[n].filter(r => b(r.is_dummy)); o.sheet[n] = c.length; o.total += c.length; o.file += c.filter(r => r.gambar_id).length; }); return o; },
-    'dummy.hapus': (d, s) => { if (d.konfirmasi !== 'HAPUS') err('VALIDASI', 'Konfirmasi tidak valid.'); const h = H['dummy.ringkasan'](); Object.keys(h.sheet).forEach(n => { DB[n] = DB[n].filter(r => !b(r.is_dummy)); }); set().status_dummy = 'dihapus'; audit(s, 'HAPUS_DUMMY', 'Semua Sheet', h); simpan(); return h; },
+    'pengaturan.simpan': (d, s) => { const x = d.data || {}; if (x.video_profil && !/(youtu\.be\/|youtube(-nocookie)?\.com\/(watch|embed|shorts|live))/.test(x.video_profil)) err('VALIDASI', 'Tautan video profil harus tautan YouTube (contoh: https://youtu.be/xxxxxxxxxxx).'); if (x.tahun_berdiri && !/^(19|20)\d{2}$/.test(x.tahun_berdiri)) err('VALIDASI', 'Tahun berdiri tidak valid (contoh: 1998).'); ['warna_primer', 'warna_aksen'].forEach(k => { if (x[k] && !/^#[0-9a-fA-F]{6}$/.test(x[k])) err('VALIDASI', 'Format warna harus HEX, contoh #1E3A5F.'); }); if (x.masa_simpan_bulan !== undefined && x.masa_simpan_bulan !== '' && !/^\d{1,3}$/.test(x.masa_simpan_bulan)) err('VALIDASI', 'Masa simpan data harus berupa angka bulan (1–120).'); if (x.kebijakan_privasi !== undefined && x.kebijakan_privasi !== (set().kebijakan_privasi || '')) set().privasi_diperbarui = tgl(0); PUB.filter(k => k !== 'turnstile_site_key' && k !== 'privasi_diperbarui').concat(['app_url']).forEach(k => { if (x[k] !== undefined) set()[k] = typeof x[k] === 'object' ? JSON.stringify(x[k]) : String(x[k]); }); audit(s, 'UBAH_PENGATURAN', 'Pengaturan', { kunci: Object.keys(x) }); simpan(); return salin(set()); },
+    'dummy.ringkasan': () => { const o = { sheet: {}, total: 0, file: 0, status: set().status_dummy }; LEMBAR_DUMMY.forEach(n => { const c = (DB[n] || []).filter(r => b(r.is_dummy)); o.sheet[n] = c.length; o.total += c.length; o.file += c.filter(r => r.gambar_id).length; }); return o; },
+    'dummy.hapus': (d, s) => { if (d.konfirmasi !== 'HAPUS') err('VALIDASI', 'Konfirmasi tidak valid.'); const h = H['dummy.ringkasan'](); Object.keys(h.sheet).forEach(n => { DB[n] = DB[n].filter(r => !b(r.is_dummy)); }); SETTING_CONTOH.forEach(k => { if (set()[k] && set()[k] === window.NC_SEED.settings[k]) set()[k] = ''; }); set().status_dummy = 'dihapus'; audit(s, 'HAPUS_DUMMY', 'Semua Sheet', h); simpan(); return h; },
     'pengguna.list': () => DB.Pengguna.map(u => Object.assign({}, u, { aktif: b(u.aktif) })),
     'pengguna.simpan': (d, s) => {
       const it = d.item, e = String(it.email || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) err('VALIDASI', 'Email Google tidak valid.');
