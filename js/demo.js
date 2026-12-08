@@ -5,11 +5,11 @@
    ========================================================================== */
 (function () {
   'use strict';
-  const KUNCI = 'nc_demo_db_v2';
+  const KUNCI = 'nc_demo_db_v3'; // v1.4: foto contoh baru → data demo lama di browser diganti
   const STATUS = ['Baru', 'Diverifikasi', 'Diterima', 'Ditolak', 'Cadangan'];
   const KONTEN = { hero: 'Hero', profil: 'Profil', prestasi: 'Prestasi', fasilitas: 'Fasilitas', berita: 'Berita', kegiatan: 'Kegiatan', biaya: 'Biaya', kontak: 'Kontak', jenjang: 'Jenjang', guru: 'Guru', testimoni: 'Testimoni', ekskul: 'Ekskul', agenda: 'Agenda', faq: 'Faq', mitra: 'Mitra' };
   const LEMBAR_DUMMY = ['Hero', 'Profil', 'Prestasi', 'Fasilitas', 'Berita', 'Kegiatan', 'Biaya', 'Kontak', 'Jenjang', 'Guru', 'Testimoni', 'Ekskul', 'Agenda', 'Faq', 'Mitra', 'Periode_PPDB', 'Form_Schema', 'Pendaftar', 'Notifikasi_Log'];
-  const SETTING_CONTOH = ['kepsek_nama', 'kepsek_sambutan', 'nama_yayasan', 'sk_akreditasi', 'tahun_berdiri', 'kota', 'kunjungan_info'];
+  const SETTING_CONTOH = ['kepsek_nama', 'kepsek_foto_id', 'kepsek_sambutan', 'nama_yayasan', 'sk_akreditasi', 'tahun_berdiri', 'kota', 'kunjungan_info'];
   const PUB = ['nama_sekolah', 'singkatan', 'tagline', 'deskripsi', 'logo_id', 'warna_primer', 'warna_aksen', 'mode_default', 'jenjang', 'akreditasi', 'npsn', 'wa_admin', 'stat_siswa', 'stat_guru', 'stat_prestasi', 'keunggulan', 'kebijakan_privasi', 'privasi_diperbarui', 'masa_simpan_bulan', 'turnstile_site_key', 'tahun_berdiri', 'kota', 'nama_yayasan', 'sk_akreditasi', 'kepsek_nama', 'kepsek_jabatan', 'kepsek_foto_id', 'kepsek_sambutan', 'video_profil', 'kunjungan_info'];
   const pad = n => String(n).padStart(2, '0');
   const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00+07:00';
@@ -231,9 +231,17 @@
     'keamanan.info': () => {
       const st = set(), P = DB.props, nd = H['dummy.ringkasan']().total, cap = H['captcha.info'](), uji = P.uji || null, cadT = P.cadangan_terakhir || '';
       const jam = cadT ? (Date.now() - Date.parse(cadT)) / 3600e3 : null;
+      const foto = (() => {
+        const lbl = { Hero: 'Hero', Profil: 'Profil', Jenjang: 'Jenjang', Guru: 'Guru', Prestasi: 'Prestasi', Fasilitas: 'Fasilitas', Berita: 'Berita', Kegiatan: 'Kegiatan', Ekskul: 'Ekskul', Testimoni: 'Testimoni', Mitra: 'Mitra' }, per = {};
+        let total = 0;
+        Object.keys(lbl).forEach(n => (DB[n] || []).forEach(r => { if (NC.fotoContoh(r.gambar_id)) { per[lbl[n]] = (per[lbl[n]] || 0) + 1; total++; } }));
+        if (NC.fotoContoh(st.kepsek_foto_id)) { per['Kepala sekolah'] = 1; total++; }
+        return { total, ringkas: Object.keys(per).map(k => k + ' ' + per[k]).join(', ') };
+      })();
       const items = [
         { id: 'akun', judul: 'Akun pemilik sistem', status: 'warn', aksi: '', detail: 'Mode demo. Setelah dipasang, periksa apakah sistem berjalan di akun Google Workspace milik sekolah (bukan Gmail pribadi).' },
-        { id: 'dummy', judul: 'Data contoh (dummy) dibersihkan', status: nd ? 'bad' : 'ok', aksi: '#/pengaturan', detail: nd ? nd + ' baris data contoh masih ada (termasuk gambar contoh acak). Hapus di Setelan → Zona Berbahaya.' : 'Tidak ada data contoh.' },
+        { id: 'dummy', judul: 'Data contoh (dummy) dibersihkan', status: nd ? 'bad' : 'ok', aksi: '#/pengaturan', detail: nd ? nd + ' baris data contoh masih ada (termasuk foto contoh). Hapus di Setelan → Zona Berbahaya.' : 'Tidak ada data contoh.' },
+        { id: 'foto', judul: 'Foto asli sekolah', status: foto.total ? 'warn' : 'ok', aksi: '#/konten', detail: foto.total ? foto.total + ' foto masih foto stok contoh (' + foto.ringkas + '). Ganti dengan foto asli gedung, guru, dan kegiatan sekolah di menu Konten & Setelan.' : 'Semua foto yang tampil adalah foto sekolah sendiri.' },
         { id: 'privasi', judul: 'Kebijakan privasi & persetujuan', status: st.kebijakan_privasi ? 'ok' : 'warn', aksi: '#privasi', detail: st.kebijakan_privasi ? 'Versi sekolah aktif (diperbarui ' + (st.privasi_diperbarui || '—') + '). Pendaftar wajib mencentang persetujuan.' : 'Masih memakai templat bawaan. Tinjau, sesuaikan, lalu simpan versi sekolah.' },
         { id: 'captcha', judul: 'CAPTCHA anti-bot di formulir', status: cap.aktif ? 'ok' : 'warn', aksi: '#captcha', detail: cap.aktif ? 'Cloudflare Turnstile aktif. Honeypot & batas laju juga aktif.' : 'Belum aktif — hanya honeypot & batas laju. Isi Site Key & Secret Key Turnstile.' },
         { id: 'berbagi_db', judul: 'Akses spreadsheet database', status: 'ok', aksi: '#berbagi', detail: 'Mode demo: data tersimpan di browser ini saja.' },

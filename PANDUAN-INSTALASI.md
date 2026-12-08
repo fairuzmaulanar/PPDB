@@ -9,7 +9,7 @@ Aplikasi terdiri dari dua bagian:
 | **Backend** | 9 berkas `.gs` + `appsscript.json` | Google Apps Script (akun Google sekolah) |
 | **Frontend** | Folder `ppdb-hub` (isi ZIP) | Vercel atau GitHub Pages (gratis) |
 
-> 🔄 **Sudah memasang versi sebelumnya?** Langsung ke bagian [Pembaruan ke v1.3](#pembaruan-ke-v13--beranda-sekolah-lengkap) (dan [v1.2](#pembaruan-ke-v12--keamanan--go-live) bila belum).
+> 🔄 **Sudah memasang versi sebelumnya?** Langsung ke bagian [Pembaruan ke v1.4](#pembaruan-ke-v14--foto-contoh-sesuai-isi). Jika versi Anda lebih lama, kerjakan juga [v1.3](#pembaruan-ke-v13--beranda-sekolah-lengkap) dan [v1.2](#pembaruan-ke-v12--keamanan--go-live).
 
 > 💡 **Ingin mencoba dulu tanpa server?** Ekstrak ZIP, lalu buka `index.html` dengan ekstensi Live Server atau unggah ke GitHub Pages tanpa mengisi `GAS_URL`. Aplikasi otomatis berjalan dalam **Mode Demo** (data contoh di browser). Dashboard: `admin.html` → pilih "Masuk sebagai Superadmin".
 
@@ -161,6 +161,41 @@ Menu **Go-Live** di dashboard memeriksa semuanya secara otomatis (13 butir). Yan
 
 ---
 
+## Pembaruan ke v1.4 — Foto Contoh Sesuai Isi
+
+Gambar acak lama (sepatu, hewan, pemandangan) diganti **40 foto yang sesuai isi tiap bagian**. Sebagian besar adalah foto sekolah Indonesia: siswa berseragam merah-putih, upacara bendera, kelas berbatik, dan Museum Nasional.
+
+| Bagian | Foto contoh |
+|---|---|
+| Hero | Siswa SD bersorak di halaman sekolah; siswa mengangkat tangan di kelas |
+| Tentang Kami | Gedung sekolah |
+| Jenjang | Siswa SD berbatik di kelas · siswi SMP membaca · siswa SMA ujian |
+| Sambutan & Guru | Potret kepala sekolah dan 8 guru (dipotong otomatis ke wajah) |
+| Fasilitas (kini bisa berfoto) | Lab sains, lab komputer, perpustakaan, lapangan futsal, gamelan, kelas proyektor, UKS, bus antar jemput |
+| Prestasi | Siswa di lab komputer, robotika, tari, debat, matematika, menanam pohon |
+| Berita & Kegiatan | Seminar, aula, literasi, pentas seni, upacara Hari Guru, Museum Nasional, tarik tambang, pengajian, membatik, wisuda tahfidz |
+
+Foto diambil dari **Unsplash** (lisensi Unsplash: bebas dipakai, termasuk untuk keperluan komersial, tanpa wajib mencantumkan nama fotografer). Ukurannya disesuaikan otomatis (format WebP/AVIF, lebar sesuai layar), sehingga halaman tetap ringan.
+
+> ⚠️ **Ini tetap foto contoh, bukan foto sekolah Anda.** Orang tua yang melihat foto "guru" yang ternyata bukan guru Anda bisa merasa tertipu. Sebelum situs diumumkan, ganti foto contoh dengan foto asli sekolah. Dashboard membantu:
+> - Menu **Konten**: setiap baris yang masih memakai foto stok diberi label **foto contoh**.
+> - **Setelan → Sambutan Kepala Sekolah**: muncul peringatan bila foto kepala sekolah masih contoh.
+> - **Kesiapan Go-Live**: butir baru **Foto asli sekolah** menghitung jumlah foto contoh per bagian.
+> - **Hapus Semua Data Dummy** ikut menghapus semua foto contoh.
+
+**Cara memperbarui** (frontend dulu, lalu backend):
+1. **Frontend:** salin isi paket `ppdb-hub-v1.4-pembaruan` ke folder proyek → **Replace** → `git add .` → `git commit -m "v1.4 foto"` → `git push`. File `vercel.json` ikut diperbarui karena izin gambar dari `images.unsplash.com` harus ditambahkan. `js/config.js` tidak ikut di paket.
+2. **Backend:** ganti isi `Kode`, `Admin`, `Keamanan`, dan `Seed` → **Deploy → Kelola deployment → Edit → Versi baru**.
+3. **Buka dashboard sekali.** Foto contoh diperbarui otomatis, satu kali saja, dengan aturan aman:
+   - Gambar acak lama (file di folder `_dummy` atau tautan picsum) **diganti**.
+   - Baris contoh yang belum berfoto (jenjang, guru, fasilitas) **diisi**, tetapi hanya jika teksnya belum Anda ubah. Contoh: guru yang namanya sudah diganti ke guru asli tidak diberi foto stok.
+   - **Foto yang Anda unggah sendiri tidak pernah disentuh.**
+   - Jika data dummy sudah dihapus, tidak ada yang ditambahkan.
+
+**Tips foto asli:** foto mendatar (landscape) minimal lebar 1600 px untuk hero, berita, dan kegiatan. Untuk guru, foto persegi dengan wajah di tengah. Untuk kepala sekolah, foto potret 4:5. Mintalah izin orang tua sebelum menampilkan wajah siswa.
+
+---
+
 ## Pembaruan ke v1.3 — Beranda Sekolah Lengkap
 
 Beranda kini tersusun seperti website sekolah sungguhan:
@@ -191,7 +226,7 @@ Seksi yang kosong otomatis disembunyikan beserta tautan menunya. Tema **terang**
 3. **Buka dashboard sekali.** Saat itu 7 sheet baru (Jenjang, Guru, Testimoni, Ekskul, Agenda, Faq, Mitra) dibuat otomatis lengkap dengan **contoh isi** (bertanda dummy), pengaturan baru ditambahkan, mode tema `Ikut perangkat` diubah sekali menjadi `Terang`, dan koordinat peta yang rusak diperbaiki. Tidak perlu menjalankan `setupAppEnvironment`.
 4. Ganti contoh isi dengan data asli sekolah, lalu **Setelan → Zona Berbahaya → Hapus Semua Data Dummy**. Nama kepala sekolah, yayasan, SK, tahun berdiri, dan info kunjungan **contoh** ikut dikosongkan bila belum Anda ubah.
 
-**Foto adalah pekerjaan rumah terbesar.** Siapkan foto asli (bukan foto stok): hero 2–3 foto lebar (siswa di kelas, upacara, gerbang), 1 foto per jenjang, foto kepala sekolah (potret 4:5), foto guru (persegi), dan dokumentasi kegiatan. Unggah di Konten/Setelan; foto otomatis dikompres.
+**Foto adalah pekerjaan rumah terbesar.** (Sejak v1.4 tersedia foto contoh yang sesuai isi, tetapi tetap harus diganti.) Siapkan foto asli (bukan foto stok): hero 2–3 foto lebar (siswa di kelas, upacara, gerbang), 1 foto per jenjang, foto kepala sekolah (potret 4:5), foto guru (persegi), dan dokumentasi kegiatan. Unggah di Konten/Setelan; foto otomatis dikompres.
 
 **Peta lokasi:** isi Latitude/Longitude dengan **titik** sebagai pemisah desimal (contoh `-6.2415` dan `106.8021`; salin dari Google Maps → klik kanan lokasi). Bila kosong, peta memakai alamat.
 

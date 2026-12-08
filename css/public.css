@@ -671,3 +671,20 @@ dialog .by-nom { text-align: right; white-space: nowrap; }
   .gru .pill { white-space: normal; text-align: center; }
 }
 .dd.tutup-paksa > .dd-menu { display: none !important; }
+
+/* ==========================================================================
+   v1.4 — Fasilitas bergambar (foto + ikon menempel di tepi foto)
+   ========================================================================== */
+.fas.ada-foto { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.fas-foto { aspect-ratio: 16 / 10; overflow: hidden; background: linear-gradient(135deg, var(--navy), #2C5282); }
+.fas-foto img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
+.fas.ada-foto:hover .fas-foto img { transform: scale(1.05); }
+.fas-bd { position: relative; padding: 0 20px 20px; }
+.fas.ada-foto .ikon { position: relative; margin-top: -27px; background: var(--surface); box-shadow: 0 6px 18px rgba(15, 23, 42, .16); }
+[data-theme="dark"] .fas.ada-foto .ikon { background: var(--surface-3); }
+.fas.ada-foto:hover .ikon { background: var(--gold); color: var(--gold-ink); }
+@media (prefers-reduced-motion: reduce) { .fas-foto img { transition: none; } .fas.ada-foto:hover .fas-foto img { transform: none; } }
+@media (max-width: 600px) {
+  .fas-bd { padding: 0 12px 14px; }
+  .fas.ada-foto .ikon { margin-top: -22px; }
+}

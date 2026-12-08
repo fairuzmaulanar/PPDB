@@ -175,7 +175,12 @@
   }
 
   function fasilitas() {
-    $('#fasIsi').innerHTML = D.fasilitas.length ? D.fasilitas.map(f => '<article class="card fas"><div class="ikon">' + ic(f.ikon && (window.NC_ICONS || {})[f.ikon] ? f.ikon : 'building-2') + '</div><h3>' + esc(f.nama) + '</h3><p>' + esc(f.deskripsi) + '</p></article>').join('') : kosong('building-2', 'Belum ada fasilitas', 'Data fasilitas akan tampil di sini.');
+    // Foto opsional: bila sebagian fasilitas berfoto, semua kartu memakai tata letak berfoto agar seragam
+    const adaFoto = D.fasilitas.some(f => f.gambar_id);
+    $('#fasIsi').innerHTML = D.fasilitas.length ? D.fasilitas.map(f => {
+      const ikon = '<div class="ikon">' + ic(f.ikon && (window.NC_ICONS || {})[f.ikon] ? f.ikon : 'building-2') + '</div><h3>' + esc(f.nama) + '</h3><p>' + esc(f.deskripsi) + '</p>';
+      return adaFoto ? '<article class="card fas ada-foto"><div class="fas-foto">' + (NC.img(f.gambar_id, f.nama, 700) || '') + '</div><div class="fas-bd">' + ikon + '</div></article>' : '<article class="card fas">' + ikon + '</article>';
+    }).join('') : kosong('building-2', 'Belum ada fasilitas', 'Data fasilitas akan tampil di sini.');
   }
 
   function prestasi() {

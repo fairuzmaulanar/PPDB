@@ -6,7 +6,7 @@
   'use strict';
   const URL_API = (typeof GAS_URL !== 'undefined' ? String(GAS_URL) : '').trim();
   const DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec/.test(URL_API);
-  const NC = window.NC = { demo: DEMO, versi: '1.3.0' };
+  const NC = window.NC = { demo: DEMO, versi: '1.4.0' };
   const $ = NC.$ = (s, r) => (r || document).querySelector(s);
   NC.$$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const ls = NC.ls = {
@@ -129,7 +129,19 @@
   NC.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ESC[c]);
   NC.paragraf = s => NC.esc(s).split(/\n{2,}/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
   NC.debounce = (fn, ms) => { let t; return function () { clearTimeout(t); const a = arguments; t = setTimeout(() => fn.apply(this, a), ms || 250); }; };
-  NC.thumb = (id, w) => !id ? '' : /^(https?:|data:|blob:)/.test(id) ? id : 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (w || 800);
+  // Foto Unsplash (contoh bawaan): minta lebar sesuai kebutuhan, tinggi ikut proporsional (potongan wajah tetap)
+  const ukurUnsplash = (url, w) => {
+    try {
+      const u = new URL(url), w0 = Number(u.searchParams.get('w')) || 0, h0 = Number(u.searchParams.get('h')) || 0;
+      u.searchParams.set('w', w);
+      if (h0 && w0) u.searchParams.set('h', Math.round(h0 * w / w0));
+      if (!u.searchParams.has('auto')) u.searchParams.set('auto', 'format');
+      if (!u.searchParams.has('q')) u.searchParams.set('q', '75');
+      return u.toString();
+    } catch (e) { return url; }
+  };
+  NC.thumb = (id, w) => !id ? '' : /^https:\/\/images\.unsplash\.com\//.test(id) ? ukurUnsplash(id, w || 800) : /^(https?:|data:|blob:)/.test(id) ? id : 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (w || 800);
+  NC.fotoContoh = id => /^https:\/\/(images\.unsplash\.com|picsum\.photos|fastly\.picsum\.photos)\//.test(String(id || ''));
   NC.img = (id, alt, w, cls) => id ? '<img src="' + NC.esc(NC.thumb(id, w)) + '" alt="' + NC.esc(alt || '') + '" loading="lazy" decoding="async" class="' + (cls || '') + '">' : '';
   const fmtRp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
   NC.rp = n => fmtRp.format(Number(n) || 0);
