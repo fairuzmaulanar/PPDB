@@ -30,6 +30,10 @@ Merah SD, biru SMP, abu-abu SMA. Orang tua di Indonesia mengenali jenjang dari w
 | Status hanya terbuka dengan token; email hanya dipakai untuk mengirim ulang token | Email orang tua bukan rahasia, sedangkan catatan panitia tentang anak bersifat pribadi |
 | Langkah lanjutan di halaman status dipisah garis, dengan satu tombol emas | Orang tua hanya melihat satu hal yang harus dikerjakan |
 | Daftar ulang dan penghapusan otomatis mati sampai sekolah menyalakannya | Biaya, rekening, dan masa simpan adalah keputusan sekolah |
+| Struktur organisasi berupa bagan kecil yang bisa dipilih, lalu daftar orang beserta urusannya | Bagan bergambar sulit dibaca di HP; orang tua mencari harus menemui siapa |
+| Komite sekolah di luar garis bagan | Komite adalah mitra, bukan atasan atau bawahan |
+| Pilihan sambutan bergaris warna seragam | Tetap satu arti: warna seragam menandai jenjang |
+| Nomor HP guru tidak punya kolom isian | Halamannya terbuka untuk umum |
 | Jendela isian bertanya dulu bila ada ketikan yang belum disimpan | Menekan area luar tidak boleh menghapus pekerjaan orang |
 | Foto utama selebar layar dengan lapisan gelap | Suasana siswa terlihat lebih dulu; lapisan gelap menjaga teks terbaca di foto apa pun |
 | Foto utama tidak berganti sendiri | MOTION 1. Pengunjung yang menentukan kapan melihat foto berikutnya |

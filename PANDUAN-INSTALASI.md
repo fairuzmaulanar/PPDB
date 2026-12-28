@@ -9,7 +9,7 @@ Aplikasi terdiri dari dua bagian:
 | **Backend** | 9 berkas `.gs` + `appsscript.json` | Google Apps Script (akun Google sekolah) |
 | **Frontend** | Folder `ppdb-hub` (isi ZIP) | Vercel atau GitHub Pages (gratis) |
 
-> 🔄 **Sudah memasang versi sebelumnya?** Langsung ke bagian [Pembaruan ke v1.6](#pembaruan-ke-v16-alur-lengkap-orang-tua-pratinjau-tautan-dan-penjagaan-data). Dari v1.3 ke atas cukup kerjakan bagian itu saja. Dari versi sebelum v1.2, baca dulu [v1.2](#pembaruan-ke-v12-keamanan--go-live).
+> 🔄 **Sudah memasang versi sebelumnya?** Langsung ke bagian [Pembaruan ke v1.7](#pembaruan-ke-v17-struktur-organisasi-sambutan-tiap-jenjang-dan-alur-lengkap-orang-tua). Dari v1.3 ke atas cukup kerjakan bagian itu saja. Dari versi sebelum v1.2, baca dulu [v1.2](#pembaruan-ke-v12-keamanan--go-live).
 
 > 💡 **Ingin mencoba dulu tanpa server?** Ekstrak ZIP, lalu buka `index.html` dengan ekstensi Live Server atau unggah ke GitHub Pages tanpa mengisi `GAS_URL`. Aplikasi otomatis berjalan dalam **Mode Demo** (data contoh di browser). Dashboard: `admin.html` → pilih "Masuk sebagai Superadmin".
 
@@ -162,9 +162,9 @@ Menu **Go-Live** di dashboard memeriksa semuanya secara otomatis (15 butir). Yan
 
 ---
 
-## Pembaruan ke v1.6: Alur Lengkap Orang Tua, Pratinjau Tautan, dan Penjagaan Data
+## Pembaruan ke v1.7: Struktur Organisasi, Sambutan Tiap Jenjang, dan Alur Lengkap Orang Tua
 
-Bisa langsung dari v1.3, v1.4, atau v1.5. Kerjakan **backend dulu, baru frontend**. Data, foto, dan setelan sekolah tidak hilang.
+Bisa langsung dari v1.3 sampai v1.6. **Sudah memasang v1.6?** Di Langkah 1 cukup ganti `Kode` dan `Admin`, berkas lainnya sama. Kerjakan **backend dulu, baru frontend**. Data, foto, dan setelan sekolah tidak hilang.
 
 ### Langkah 1: Backend (Apps Script)
 1. Buka proyek Apps Script yang sudah ada. **Jangan buat proyek baru.**
@@ -173,17 +173,29 @@ Bisa langsung dari v1.3, v1.4, atau v1.5. Kerjakan **backend dulu, baru frontend
 4. Tidak perlu menjalankan setup lagi. Kolom dan templat pesan baru dibuat sendiri saat situs pertama kali dibuka.
 
 ### Langkah 2: Frontend (GitHub, lalu Vercel otomatis)
-1. Ekstrak `ppdb-hub-v1.6-pembaruan.zip`, salin **semua** isinya ke folder proyek, pilih **Replace**. Folder baru: `api/` dan `fonts/`. Berkas baru: `404.html` dan `.vercelignore`.
+1. Ekstrak `ppdb-hub-pembaruan.zip`, salin **semua** isinya ke folder proyek, pilih **Replace**. Folder baru: `api/` dan `fonts/`. Berkas baru: `404.html` dan `.vercelignore`.
 2. `js/config.js` tidak ada di paket, jadi alamat server Anda tidak tertimpa.
-3. Jalankan `git add .`, `git commit -m "v1.6"`, `git push`. Vercel memperbarui situs dalam 1 sampai 2 menit.
+3. Jalankan `git add .`, `git commit -m "v1.7"`, `git push`. Vercel memperbarui situs dalam 1 sampai 2 menit.
 4. Buka `alamat-situs/api/sehat`. Tulisan `"sehat":true` berarti situs dan server sudah tersambung.
 
 Kalau situs bermasalah setelah pembaruan: di Vercel buka **Deployments**, pilih yang sebelumnya, lalu **Instant Rollback**.
+
+### Mengisi struktur organisasi dan sambutan
+Buka **Konten → Guru & Staf**.
+1. Buka satu orang, pilih **Bagian** (Yayasan, Kepala sekolah, Wakil kepala sekolah, Tata usaha, Layanan siswa, Guru, atau Komite sekolah) dan **Jenjang**. Orang yang belum dipilih bagiannya dikelompokkan dari jabatannya.
+2. Isi **Mengurus apa** dengan satu kalimat, misalnya "Izin siswa, tata tertib, dan ekstrakurikuler".
+3. Untuk pimpinan, isi **Sambutan**. Bila yang menulis sambutan lebih dari satu, beranda menampilkan pilihan Kepala SD, Kepala SMP, dan seterusnya. Bila kepala sekolahnya satu, cukup isi di **Setelan → Sambutan Kepala Sekolah** seperti biasa.
+4. Halaman **Struktur organisasi** muncul di menu Sekolah setelah ada minimal dua orang selain guru.
+
+Jangan menulis nomor HP atau alamat rumah, karena halaman ini bisa dibaca siapa saja. Minta izin sebelum memasang foto.
 
 ### Yang berubah
 
 | Bagian | Sebelumnya | Sekarang |
 |---|---|---|
+| Struktur organisasi | Tidak ada | Bagan dan daftar pimpinan, wakil, tata usaha, layanan siswa, komite, dan guru (v1.7) |
+| Sambutan | Satu orang | Bisa satu untuk tiap jenjang (v1.7) |
+| Halaman guru | Satu daftar | Dikelompokkan per jenjang (v1.7) |
 | Cek status | Email siapa pun bisa membuka token, status, dan catatan | Hanya token. Lupa token: dikirim ke email terdaftar |
 | Berkas salah | Orang tua mendaftar ulang dari awal | Status **Perlu Perbaikan**: panitia memilih berkas, orang tua mengunggah penggantinya |
 | Bukti pendaftaran | Hanya token | PDF satu halaman dengan QR |

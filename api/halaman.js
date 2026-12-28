@@ -12,7 +12,7 @@ const { bacaBerkas, alamatServer, ambilIsi } = require('./_isi.js');
 const SIMPAN = 'public, max-age=0, s-maxage=60, stale-while-revalidate=604800, stale-if-error=604800';
 const SEBENTAR = 'public, max-age=0, s-maxage=1, stale-while-revalidate=60';
 const JUDUL = {
-  berita: 'Berita', guru: 'Guru dan tenaga pendidik', fasilitas: 'Fasilitas', kegiatan: 'Galeri kegiatan', prestasi: 'Prestasi siswa',
+  berita: 'Berita', guru: 'Guru dan tenaga pendidik', struktur: 'Struktur organisasi', fasilitas: 'Fasilitas', kegiatan: 'Galeri kegiatan', prestasi: 'Prestasi siswa',
   testimoni: 'Kata orang tua dan alumni', ekskul: 'Ekstrakurikuler', daftar: 'Formulir pendaftaran PPDB', cek: 'Cek status PPDB', privasi: 'Kebijakan privasi'
 };
 
@@ -33,6 +33,9 @@ function asalSitus(req) {
   const h = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
   return /^[a-z0-9.-]+(:\d+)?$/i.test(h) ? (/^(localhost|127\.)/.test(h) ? 'http://' : 'https://') + h : '';
 }
+
+/** Orang yang bukan guru biasa. Bagian yang belum dipilih di dashboard dibaca dari jabatannya. */
+const pengurus = d => (d.guru || []).filter(g => g.bagian ? g.bagian !== 'Guru' : /\b(kepala|wakil|waka|wakasek|yayasan|komite|bendahara|tata usaha|bk|uks|pustakawan)\b/i.test(g.jabatan || '') && !/^\s*(guru tetap|wali kelas)/i.test(g.jabatan || ''));
 
 function dataHalaman(h, slug, d, asal) {
   const s = d.settings, nama = s.nama_sekolah || 'Sekolah', k = d.kontak || {};
@@ -56,6 +59,11 @@ function dataHalaman(h, slug, d, asal) {
   if (JUDUL[h]) {
     const p = (d.ppdb || {}).periode;
     if (h === 'daftar' && p) o.ket = potong('Isi formulir ' + p.nama + ', tahun ajaran ' + p.tahun_ajaran + ', di ' + nama + '. Unggah berkas langsung dari HP.', 160);
+    if (h === 'struktur') {
+      const L = pengurus(d);
+      o.ket = potong('Pimpinan, wakil kepala, tata usaha, dan layanan siswa di ' + nama + ', beserta urusan yang ditangani.', 160);
+      o.teks = '<h1>Struktur organisasi ' + esc(nama) + '</h1><ul>' + L.map(g => '<li>' + esc(g.nama) + ', ' + esc(g.jabatan) + (g.tugas ? '. ' + esc(g.tugas) : '') + '</li>').join('') + '</ul>';
+    }
     return Object.assign(o, { judul: JUDUL[h] + ' | ' + nama, url: asal + '/' + h, index: h !== 'cek' });
   }
   o.ld = Object.assign({ '@context': 'https://schema.org' }, sekolah);
@@ -94,6 +102,7 @@ const alamatBiasa = html => html.replace(/((?:href|src|data-cadangan)=")\.\//g, 
 function petaSitus(isi, asal) {
   const d = isi.d, url = [['/', '']];
   ['guru', 'fasilitas', 'kegiatan', 'prestasi', 'testimoni', 'ekskul', 'berita'].forEach(h => { if ((d[h] || []).some(x => !x.contoh)) url.push(['/' + h, '']); });
+  if (pengurus(d).filter(g => !g.contoh).length > 1) url.push(['/struktur', '']);
   url.push(['/daftar', ''], ['/privasi', '']);
   (d.berita || []).filter(b => b.slug && !b.contoh).forEach(b => url.push(['/berita/' + encodeURIComponent(b.slug), /^\d{4}-\d{2}-\d{2}/.test(b.tanggal || '') ? b.tanggal.slice(0, 10) : '']));
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + url.map(u => '  <url><loc>' + esc(asal + u[0]) + '</loc>' + (u[1] ? '<lastmod>' + u[1] + '</lastmod>' : '') + '</url>').join('\n') + '\n</urlset>\n';

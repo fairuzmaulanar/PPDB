@@ -10,7 +10,7 @@
   const SEKSI = ['beranda', 'jenjang', 'profil', 'sambutan', 'unggulan', 'prestasi', 'fasilitas', 'kegiatan', 'ekskul', 'guru', 'video', 'testimoni', 'ppdb', 'biaya', 'berita', 'agenda', 'faq', 'kontak', 'mitra'];
   /** Menu berkelompok: [id seksi atau halaman, label] */
   const GRUP = [
-    ['Sekolah', [['profil', 'Tentang sekolah'], ['sambutan', 'Sambutan kepala sekolah'], ['guru', 'Guru'], ['fasilitas', 'Fasilitas'], ['video', 'Video profil']]],
+    ['Sekolah', [['profil', 'Tentang sekolah'], ['sambutan', 'Sambutan kepala sekolah'], ['struktur', 'Struktur organisasi'], ['guru', 'Guru'], ['fasilitas', 'Fasilitas'], ['video', 'Video profil']]],
     ['Belajar', [['jenjang', 'Jenjang'], ['unggulan', 'Program unggulan'], ['ekskul', 'Ekstrakurikuler'], ['prestasi', 'Prestasi']]],
     ['Kabar', [['berita', 'Berita'], ['agenda', 'Agenda'], ['kegiatan', 'Galeri kegiatan']]],
     ['PPDB', [['ppdb', 'Jadwal dan status'], ['biaya', 'Biaya'], ['faq', 'Tanya jawab'], ['daftar', 'Isi formulir'], ['cek', 'Cek status']]]
@@ -186,18 +186,85 @@
     if (b) b.onclick = () => { const buka = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(buka)); $('#profilTeks').innerHTML = NC.paragraf(buka ? isi : pendek); b.textContent = buka ? 'Ringkas lagi' : 'Baca selengkapnya'; };
   }
 
-  // ---------- sambutan kepala sekolah ----------
+  // ---------- sambutan kepala sekolah: satu orang, atau satu untuk tiap jenjang ----------
+  const jenjangAda = () => (D.jenjang || []).map(j => String(j.singkatan || '').trim()).filter(Boolean);
+  const namaPolos = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
+  /** "Kepala Sekolah" menjadi "kepala sekolah", tetapi "Kepala SD" tetap "kepala SD". */
+  const jabatanKecil = t => String(t || '').replace(/\b[A-Z][a-z]+/g, x => x.toLowerCase());
+  /** Dari Setelan (satu kepala sekolah) digabung dengan pimpinan di Guru & Staf yang menulis sambutan. Nama yang sama tidak ditulis dua kali. */
+  function daftarSambutan() {
+    const s = D.settings, L = [];
+    if (s.kepsek_sambutan && s.kepsek_nama) {
+      const g = (D.guru || []).find(x => namaPolos(x.nama) === namaPolos(s.kepsek_nama)) || {}, jab = s.kepsek_jabatan || 'Kepala Sekolah';
+      L.push({ id: g.id || 'utama', nama: s.kepsek_nama, jabatan: jab, foto: s.kepsek_foto_id, isi: s.kepsek_sambutan, contoh: !!s.sambutan_contoh, jenjang: NC.jenjangOrang({ jenjang: g.jenjang, jabatan: jab }, jenjangAda()), bagian: 'Kepala sekolah' });
+    }
+    (D.guru || []).forEach(g => {
+      if (!String(g.sambutan || '').trim() || !NC.PIMPINAN.includes(NC.bagianOrang(g)) || L.some(x => namaPolos(x.nama) === namaPolos(g.nama))) return;
+      L.push({ id: g.id, nama: g.nama, jabatan: g.jabatan || NC.bagianOrang(g), foto: g.gambar_id, isi: g.sambutan, contoh: !!g.contoh, jenjang: NC.jenjangOrang(g, jenjangAda()), bagian: NC.bagianOrang(g) });
+    });
+    return L;
+  }
+  /** Tiga orang berjabatan "Kepala Sekolah" harus tetap bisa dibedakan jenjangnya. */
+  const jabJenjang = g => g.jenjang && !new RegExp('(^|\\W)' + g.jenjang + '(\\W|$)').test(g.jabatan || '') ? g.jabatan + ' ' + g.jenjang : g.jabatan;
+  let sbtId = '', sbtPenuh = false;
+  function isiSambutan(x, banyak) {
+    const par = String(x.isi).split(/\n\s*\n/).map(t => t.trim()).filter(Boolean), tampilPar = sbtPenuh ? par : par.slice(0, banyak ? 3 : 2);
+    return (x.foto ? bingkai('sbt-ft', x.foto, x.nama, 700, 1.25, null) : avatar({ nama: x.nama, contoh: x.contoh }, 'av-xl')) +
+      '<div>' + (banyak ? '' : kepala('Sambutan ' + jabatanKecil(x.jabatan), [x])) + '<div class="teks" id="sbtPar">' + tampilPar.map(t => '<p>' + esc(t) + '</p>').join('') + '</div>' +
+      (par.length > (banyak ? 3 : 2) ? '<button type="button" class="btn btn-outline" id="sbtLebih" aria-expanded="' + sbtPenuh + '">' + (sbtPenuh ? 'Ringkas lagi' : 'Baca sambutan lengkap') + '</button>' : '') +
+      '<p class="ttd"><b>' + esc(x.nama) + '</b>' + esc(x.jabatan) + '</p></div>';
+  }
   function sambutan() {
-    const s = D.settings;
-    if (!tampilSeksi('sambutan', !!(s.kepsek_sambutan && s.kepsek_nama))) return;
-    const par = String(s.kepsek_sambutan).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), jab = s.kepsek_jabatan || 'Kepala Sekolah';
-    const isiPar = n => par.slice(0, n).map(x => '<p>' + esc(x) + '</p>').join('');
-    $('#sbtIsi').innerHTML = '<div class="sambutan">' + (s.kepsek_foto_id ? bingkai('sbt-ft', s.kepsek_foto_id, s.kepsek_nama, 700, 1.25, null) : avatar({ nama: s.kepsek_nama }, 'av-xl')) +
-      '<div>' + kepala('Sambutan ' + jab.toLowerCase(), s.sambutan_contoh ? [{ contoh: true }] : []) + '<div class="teks" id="sbtPar">' + isiPar(2) + '</div>' +
-      (par.length > 2 ? '<button type="button" class="btn btn-outline" id="sbtLebih" aria-expanded="false">Baca sambutan lengkap</button>' : '') +
-      '<p class="ttd"><b>' + esc(s.kepsek_nama) + '</b>' + esc(jab) + '</p></div></div>';
-    const b = $('#sbtLebih');
-    if (b) b.onclick = () => { const buka = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(buka)); $('#sbtPar').innerHTML = isiPar(buka ? par.length : 2); b.textContent = buka ? 'Ringkas lagi' : 'Baca sambutan lengkap'; };
+    const L = daftarSambutan();
+    if (!tampilSeksi('sambutan', L.length > 0)) return;
+    const x = L.find(y => y.id === sbtId) || L[0], semuaKepala = L.every(y => y.bagian === 'Kepala sekolah');
+    sbtId = x.id;
+    if (L.length === 1) { $('#sbtIsi').innerHTML = '<div class="sambutan">' + isiSambutan(x, false) + '</div>'; return; }
+    $('#sbtIsi').innerHTML = kepala(semuaKepala ? 'Sambutan kepala sekolah' : 'Sambutan pimpinan sekolah', L) +
+      '<div class="sbt-pilih" role="tablist" aria-label="Pilih sambutan">' + L.map(y => '<button type="button" role="tab" id="sbt-' + esc(y.id) + '" data-sbt="' + esc(y.id) + '" class="' + srg(y.jenjang) + '" aria-controls="sbtPanel" aria-selected="' + (y === x) + '"' + (y === x ? '' : ' tabindex="-1"') + '>' + esc(jabJenjang(y)) + '</button>').join('') + '</div>' +
+      '<div class="sambutan banyak" id="sbtPanel" role="tabpanel" aria-labelledby="sbt-' + esc(x.id) + '">' + isiSambutan(x, true) + '</div>';
+  }
+  function pilihSambutan(id, fokus) { sbtId = id; sbtPenuh = false; sambutan(); if (fokus) { const b = $('#sbtIsi [aria-selected="true"]'); if (b) b.focus(); } }
+  $('#sbtIsi').addEventListener('click', e => {
+    const t = e.target.closest('[data-sbt]'); if (t) { pilihSambutan(t.dataset.sbt, true); return; }
+    if (e.target.closest('#sbtLebih')) { sbtPenuh = !sbtPenuh; sambutan(); $('#sbtLebih').focus(); }
+  });
+  $('#sbtIsi').addEventListener('keydown', e => {
+    const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!n || !e.target.closest('[role=tab]')) return;
+    e.preventDefault(); const L = daftarSambutan(), i = L.findIndex(x => x.id === sbtId); pilihSambutan(L[(i + n + L.length) % L.length].id, true);
+  });
+
+  // ---------- struktur organisasi ----------
+  /** Orang di Guru & Staf, ditambah kepala sekolah dari Setelan bila belum ada di sana. */
+  function daftarOrang() {
+    const s = D.settings, L = (D.guru || []).map(g => Object.assign({}, g, { bagian: NC.bagianOrang(g), jenjang: NC.jenjangOrang(g, jenjangAda()) }));
+    if (s.kepsek_nama && !L.some(g => namaPolos(g.nama) === namaPolos(s.kepsek_nama))) L.unshift({ id: 'utama', nama: s.kepsek_nama, jabatan: s.kepsek_jabatan || 'Kepala Sekolah', gambar_id: s.kepsek_foto_id, bagian: 'Kepala sekolah', jenjang: NC.jenjangOrang({ jabatan: s.kepsek_jabatan }, jenjangAda()), contoh: !!s.sambutan_contoh });
+    return L;
+  }
+  const pengurus = () => daftarOrang().filter(g => g.bagian !== 'Guru');
+  const guruSaja = () => { const L = daftarOrang(), G = L.filter(g => g.bagian === 'Guru'); return G.length ? G : L.filter(g => g.id !== 'utama'); };
+  const KET_BAGIAN = {
+    'Yayasan': 'Badan yang menyelenggarakan sekolah.', 'Kepala sekolah': 'Memimpin sekolah dan para guru.', 'Wakil kepala sekolah': 'Membantu kepala sekolah menurut bidangnya.',
+    'Tata usaha': 'Mengurus surat, data siswa, dan pembayaran.', 'Layanan siswa': 'Mendampingi siswa di luar pelajaran.', 'Komite sekolah': 'Perwakilan orang tua dan masyarakat.'
+  };
+  const idBagian = b => 'str-' + b.toLowerCase().replace(/[^a-z]+/g, '-');
+  function kartuOrang(g, L, adaSbt) {
+    return '<li class="org ' + srg(g.jenjang) + (g.jenjang ? ' berjenjang' : '') + '">' + (g.gambar_id ? bingkai('org-ft', g.gambar_id, g.nama, 400, 1, { contoh: true }) : avatar(g, 'org-ft')) +
+      '<div><h3>' + esc(g.nama) + '</h3><p class="org-jab">' + esc((g.bagian === 'Kepala sekolah' ? jabJenjang(g) : g.jabatan) || g.bagian) + '</p>' + (g.tugas ? '<p>' + esc(g.tugas) + '</p>' : '') + (!g.contoh && NC.fotoContoh(g.gambar_id) ? '<p>Foto ilustrasi</p>' : '') + tanda(g, L) +
+      (adaSbt.has(g.id) ? '<a class="org-sbt" href="' + U('sambutan') + '" data-buka-sbt="' + esc(g.id) + '">Baca sambutan</a>' : '') + '</div></li>';
+  }
+  function halStruktur() {
+    const L = daftarOrang(), ada = NC.BAGIAN.filter(b => L.some(g => g.bagian === b)), adaSbt = new Set(daftarSambutan().map(x => x.id)), dari = b => L.filter(g => g.bagian === b);
+    // Bagan ringkas dari atas ke bawah. Tiap baris satu tingkat; komite di luar garis karena bukan atasan atau bawahan.
+    const kotak = (b, teks, cls) => '<button type="button" class="' + (cls || '') + '" data-ke="' + idBagian(b) + '">' + esc(teks || b) + '</button>';
+    const kepsek = dari('Kepala sekolah'), perJenjang = kepsek.length > 1 && kepsek.every(g => g.jenjang);
+    const bkep = perJenjang ? kepsek.map(g => kotak('Kepala sekolah', jabJenjang(g), 'jj ' + srg(g.jenjang))) : kepsek.length ? [kotak('Kepala sekolah')] : [];
+    const baris = [ada.includes('Yayasan') ? [kotak('Yayasan', D.settings.nama_yayasan || 'Yayasan')] : [], bkep, ['Wakil kepala sekolah', 'Tata usaha', 'Layanan siswa'].filter(b => ada.includes(b)).map(b => kotak(b)), ada.includes('Guru') ? [kotak('Guru')] : []].filter(x => x.length);
+    const G = dari('Guru'), jj = jenjangAda().filter(j => G.some(g => g.jenjang === j)), grup = jj.map(j => [j, G.filter(g => g.jenjang === j)]).concat([[jj.length ? 'Semua jenjang' : 'Guru', G.filter(g => !jj.includes(g.jenjang))]]).filter(x => x[1].length);
+    return (baris.length > 1 ? '<section class="str"><div class="str-h"><h2>Bagan</h2><p>Pilih satu kotak untuk melihat orangnya.</p></div><nav class="bagan" aria-label="Bagan organisasi"><ol>' + baris.map(x => '<li' + (x.length > 1 ? ' class="banyak"' : '') + '>' + x.join('') + '</li>').join('') + '</ol>' + (ada.includes('Komite sekolah') ? '<div class="luar">' + kotak('Komite sekolah') + '<p>Mitra sekolah, bukan atasan.</p></div>' : '') + '</nav></section>' : '') +
+      ada.filter(b => b !== 'Guru').map(b => { const O = dari(b); return '<section class="str" id="' + idBagian(b) + '"><div class="str-h"><h2>' + esc(b) + '</h2><p>' + (b === 'Kepala sekolah' && perJenjang ? 'Masing-masing memimpin satu jenjang.' : KET_BAGIAN[b]) + '</p></div><ul class="orgs' + (b === 'Kepala sekolah' && O.length > 1 ? ' besar' : '') + '">' + O.map(g => kartuOrang(g, L, adaSbt)).join('') + '</ul></section>'; }).join('') +
+      (G.length ? '<section class="str" id="' + idBagian('Guru') + '"><div class="str-h"><h2>Guru</h2><p>Mengajar dan menjadi wali kelas.</p></div><div><dl class="str-guru">' + grup.map(x => '<div><dt>' + esc(x[0]) + '</dt><dd>' + x[1].map(g => esc(g.nama)).join('<br>') + '</dd></div>').join('') + '</dl>' + keHalaman('guru', 'Lihat foto dan mata pelajaran') + '</div></section>' : '') +
+      (waNo() || !SEMBUNYI.has('kontak') ? '<div class="str-tanya"><p>Belum tahu harus menemui siapa?</p>' + tombolTanya('Tanya lewat WhatsApp', 'Halo, saya ingin bertanya tentang … Harus menghubungi bagian apa?') + '</div>' : '');
   }
 
   // ---------- program unggulan: nama program dan buktinya ----------
@@ -255,9 +322,9 @@
   // ---------- guru ----------
   const kartuGuru = (g, L) => '<li class="gru">' + (g.gambar_id ? bingkai('gru-ft', g.gambar_id, g.nama, 400, 1, { contoh: true }) : avatar(g, 'gru-ft')) + '<div><h3>' + esc(g.nama) + '</h3>' + [g.jabatan, g.mapel, g.pendidikan, !g.contoh && NC.fotoContoh(g.gambar_id) ? 'Foto ilustrasi' : ''].filter(Boolean).map(x => '<p>' + esc(x) + '</p>').join('') + tanda(g, L) + '</div></li>';
   function guru() {
-    const L = D.guru || [];
+    const L = guruSaja(), str = tampilSeksi('struktur', pengurus().length > 1);
     if (!tampilSeksi('guru', L.length > 0)) return;
-    $('#guruIsi').innerHTML = kepala('Guru dan tenaga pendidik', L, { aksi: L.length > 4 ? keHalaman('guru', 'Lihat ' + L.length + ' guru') : '' }) + '<ul class="grid-guru">' + L.slice(0, 4).map(g => kartuGuru(g, L)).join('') + '</ul>';
+    $('#guruIsi').innerHTML = kepala('Guru dan tenaga pendidik', L, { aksi: (L.length > 4 ? keHalaman('guru', 'Lihat ' + L.length + ' guru') : '') + (str ? keHalaman('struktur', 'Struktur organisasi') : '') }) + '<ul class="grid-guru">' + L.slice(0, 4).map(g => kartuGuru(g, L)).join('') + '</ul>';
   }
 
   // ---------- video profil (gambar dulu, pemutar dimuat saat diklik) ----------
@@ -450,7 +517,14 @@
   // ---------- halaman daftar lengkap ----------
   let katEks = 'Semua';
   const LENGKAP = {
-    guru: { judul: 'Guru dan tenaga pendidik', data: () => D.guru, isi: L => '<ul class="grid-guru penuh">' + L.map(g => kartuGuru(g, L)).join('') + '</ul>' },
+    guru: {
+      judul: 'Guru dan tenaga pendidik', data: () => guruSaja(), tingkat: true, isi: L => {
+        const jj = jenjangAda().filter(j => L.some(g => g.jenjang === j)), daftar = (G, h) => '<ul class="grid-guru penuh">' + G.map(g => kartuGuru(g, L)).join('').replace(/<(\/?)h3>/g, h ? '<$1h3>' : '<$1h2>') + '</ul>';
+        if (jj.length < 2) return daftar(L, false);
+        return jj.map(j => [j, 'Guru ' + j]).concat([['', 'Guru semua jenjang']]).map(x => { const G = L.filter(g => x[0] ? g.jenjang === x[0] : !jj.includes(g.jenjang)); return G.length ? '<section class="guru-jj ' + srg(x[0]) + '"><h2>' + esc(x[1]) + '</h2>' + daftar(G, true) + '</section>' : ''; }).join('');
+      }
+    },
+    struktur: { judul: 'Struktur organisasi', data: () => daftarOrang(), tingkat: true, isi: () => halStruktur() },
     fasilitas: { judul: 'Fasilitas di sekolah', data: () => D.fasilitas, isi: L => '<div class="fas-grid">' + L.map(f => kartuFas(f, L)).join('') + '</div>' },
     kegiatan: { judul: 'Galeri kegiatan', data: () => D.kegiatan, isi: L => '<div class="galeri penuh">' + L.map(k => kartuKgt(k, L)).join('') + '</div>' },
     prestasi: { judul: 'Prestasi siswa', data: () => D.prestasi, isi: L => L.some(p => p.gambar_id) ? '<div class="fas-grid foto-besar">' + L.map(p => kartuPrestasi(p, L)).join('') + '</div>' : '<ul class="prs-list penuh">' + L.map(p => itemPrestasi(p, L)).join('') + '</ul>' },
@@ -471,9 +545,14 @@
     judulTab(H.judul);
     const L = H.data() || [];
     // Kartu yang di beranda berjudul H3 menjadi H2 di sini, karena langsung berada di bawah H1
-    const isi = () => H.isi(L).replace(/<(\/?)h3>/g, '<$1h2>');
+    const isi = () => H.tingkat ? H.isi(L) : H.isi(L).replace(/<(\/?)h3>/g, '<$1h2>');
     v.innerHTML = bungkus(kepala(H.judul, L, { h: 'h1' }) + (L.length ? isi() : kosong('inbox', 'Belum ada isi', 'Sekolah belum mengisi halaman ini.', '<a class="btn btn-outline" href="' + U('') + '">Kembali ke beranda</a>')));
   }
+  $('#vLengkap').addEventListener('click', e => {
+    const k = e.target.closest('[data-ke]'), h = k && $('#' + k.dataset.ke + ' h2'), s = e.target.closest('[data-buka-sbt]');
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.closest('.str').scrollIntoView({ block: 'start' }); }
+    if (s) { sbtId = s.dataset.bukaSbt; sbtPenuh = true; sambutan(); } // tautannya sendiri yang membawa ke bagian sambutan
+  });
   $('#vLengkap').addEventListener('click', e => { const b = e.target.closest('[data-kat]'); if (!b) return; katEks = b.dataset.kat; halLengkap('ekskul'); const x = $$('#vLengkap [data-kat]').find(y => y.dataset.kat === katEks); if (x) x.focus(); });
 
   // ---------- router ----------

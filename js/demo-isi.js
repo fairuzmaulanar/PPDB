@@ -17,7 +17,7 @@
       stat_siswa: '1.250', stat_guru: '86', stat_prestasi: '140',
       wa_admin: '080000000000',
       kunjungan_info: 'Sekolah menerima kunjungan setiap Sabtu, pukul 08.00–12.00 WIB.',
-      kepsek_nama: 'Dra. Hj. Siti Rahmawati, M.Pd.', kepsek_jabatan: 'Kepala Sekolah',
+      kepsek_nama: 'Dra. Hj. Siti Rahmawati, M.Pd.', kepsek_jabatan: 'Kepala SD',
       kepsek_foto_id: foto('photo-1654729504239-8c2abeb26d96', 'crop=faces&q=75&w=800&h=1000'),
       kepsek_sambutan: isi(
         'Assalamu\'alaikum warahmatullahi wabarakatuh, salam sejahtera bagi kita semua.',
@@ -48,14 +48,35 @@
     },
 
     Guru: {
-      'GRU-D001': { nama: 'Dra. Hj. Siti Rahmawati, M.Pd.', jabatan: 'Kepala Sekolah', mapel: '', pendidikan: 'S2 Manajemen Pendidikan', gambar_id: foto('photo-1654729504239-8c2abeb26d96', wajah), urutan: '1' },
-      'GRU-D002': { nama: 'Budi Santoso, S.Pd.', jabatan: 'Wakil Kepala Bidang Kurikulum', mapel: 'Matematika', pendidikan: 'S1 Pendidikan Matematika', gambar_id: foto('photo-1600896997793-b8ed3459a17f', wajah), urutan: '2' },
-      'GRU-D003': { nama: 'Rina Kartika, M.Si.', jabatan: 'Koordinator Sains', mapel: 'Biologi', pendidikan: 'S2 Biologi', gambar_id: foto('photo-1633279309534-f761427548b6', wajah), urutan: '3' },
-      'GRU-D004': { nama: 'Ahmad Fauzi, S.Kom.', jabatan: 'Pembina Robotika', mapel: 'Informatika', pendidikan: 'S1 Ilmu Komputer', gambar_id: foto('photo-1544168190-79c17527004f', wajah), urutan: '4' },
-      'GRU-D005': { nama: 'Dewi Lestari, S.Pd.', jabatan: 'Wali Kelas 4 SD', mapel: 'Guru Kelas', pendidikan: 'S1 Pendidikan Guru SD', gambar_id: foto('photo-1718048170732-0ef8a77fce9e', wajah), urutan: '5' },
-      'GRU-D006': { nama: 'Yohanes Pratama, S.S.', jabatan: 'Koordinator Bahasa', mapel: 'Bahasa Inggris', pendidikan: 'S1 Sastra Inggris', gambar_id: foto('photo-1621982400152-883d350ac611', wajah), urutan: '6' },
-      'GRU-D007': { nama: 'Nurul Hidayah, S.Pd.I.', jabatan: 'Pembina Tahfidz', mapel: 'Pendidikan Agama Islam', pendidikan: 'S1 Pendidikan Agama Islam', gambar_id: foto('photo-1649768260984-5b45f87d78a6', dekat('0.22')), urutan: '7' },
-      'GRU-D008': { nama: 'Arief Wibowo, S.Or.', jabatan: 'Pelatih Futsal', mapel: 'Pendidikan Jasmani', pendidikan: 'S1 Pendidikan Olahraga', gambar_id: foto('photo-1762708548366-a4aeac157758', dekat('0.3')), urutan: '8' }
+      'GRU-D001': { nama: 'Dra. Hj. Siti Rahmawati, M.Pd.', jabatan: 'Kepala SD', bagian: 'Kepala sekolah', jenjang: 'SD', tugas: 'Menerima orang tua setiap Jumat pagi, tanpa janji.', mapel: '', pendidikan: 'S2 Manajemen Pendidikan', gambar_id: foto('photo-1654729504239-8c2abeb26d96', wajah), urutan: '1' },
+      'GRU-D002': { nama: 'Budi Santoso, S.Pd.', jabatan: 'Wakil Kepala Bidang Kurikulum', bagian: 'Wakil kepala sekolah', tugas: 'Jadwal pelajaran, ujian, dan rapor.', mapel: 'Matematika', pendidikan: 'S1 Pendidikan Matematika', gambar_id: foto('photo-1600896997793-b8ed3459a17f', wajah), urutan: '2' },
+      'GRU-D003': { nama: 'Rina Kartika, M.Si.', jabatan: 'Koordinator Sains', bagian: 'Guru', jenjang: 'SMA', mapel: 'Biologi', pendidikan: 'S2 Biologi', gambar_id: foto('photo-1633279309534-f761427548b6', wajah), urutan: '3' },
+      'GRU-D004': { nama: 'Ahmad Fauzi, S.Kom.', jabatan: 'Pembina Robotika', bagian: 'Guru', jenjang: 'SMP', mapel: 'Informatika', pendidikan: 'S1 Ilmu Komputer', gambar_id: foto('photo-1544168190-79c17527004f', wajah), urutan: '4' },
+      'GRU-D005': { nama: 'Dewi Lestari, S.Pd.', jabatan: 'Wali Kelas 4 SD', bagian: 'Guru', jenjang: 'SD', mapel: 'Guru Kelas', pendidikan: 'S1 Pendidikan Guru SD', gambar_id: foto('photo-1718048170732-0ef8a77fce9e', wajah), urutan: '5' },
+      'GRU-D006': { nama: 'Yohanes Pratama, S.S.', jabatan: 'Koordinator Bahasa', bagian: 'Guru', jenjang: 'SMA', mapel: 'Bahasa Inggris', pendidikan: 'S1 Sastra Inggris', gambar_id: foto('photo-1621982400152-883d350ac611', wajah), urutan: '6' },
+      'GRU-D007': { nama: 'Nurul Hidayah, S.Pd.I.', jabatan: 'Pembina Tahfidz', bagian: 'Guru', mapel: 'Pendidikan Agama Islam', pendidikan: 'S1 Pendidikan Agama Islam', gambar_id: foto('photo-1649768260984-5b45f87d78a6', dekat('0.22')), urutan: '7' },
+      'GRU-D008': { nama: 'Arief Wibowo, S.Or.', jabatan: 'Pelatih Futsal', bagian: 'Guru', jenjang: 'SMP', mapel: 'Pendidikan Jasmani', pendidikan: 'S1 Pendidikan Olahraga', gambar_id: foto('photo-1762708548366-a4aeac157758', dekat('0.3')), urutan: '8' },
+      'GRU-D009': { nama: 'Ir. H. Bambang Prasetyo, M.M.', jabatan: 'Ketua Yayasan', bagian: 'Yayasan', tugas: 'Menetapkan arah sekolah dan mengangkat kepala sekolah.', gambar_id: '', urutan: '9' },
+      'GRU-D010': { nama: 'H. Agus Setiawan, M.Pd.', jabatan: 'Kepala SMP', bagian: 'Kepala sekolah', jenjang: 'SMP', tugas: 'Menerima orang tua setiap Kamis pagi, tanpa janji.', pendidikan: 'S2 Pendidikan IPA', gambar_id: '', urutan: '10', sambutan: isi(
+        'Assalamu\'alaikum warahmatullahi wabarakatuh, salam sejahtera bagi kita semua.',
+        'Masa SMP adalah masa anak mulai ingin menentukan sendiri. Kami memberi ruang untuk itu: siswa memilih proyek, mengatur jadwal belajarnya, lalu mempertanggungjawabkan hasilnya di depan kelas.',
+        'Perubahan sikap di usia ini wajar. Wali kelas dan guru BK berbicara dengan siswa secara rutin, dan orang tua kami kabari lebih dulu sebelum masalahnya membesar.',
+        'Bila Bapak dan Ibu ragu apakah sekolah ini cocok, ajak anak datang. Pendapatnya perlu didengar juga.') },
+      'GRU-D011': { nama: 'Maria Widyastuti, M.Si.', jabatan: 'Kepala SMA', bagian: 'Kepala sekolah', jenjang: 'SMA', tugas: 'Menerima orang tua setiap Rabu pagi, tanpa janji.', pendidikan: 'S2 Matematika', gambar_id: '', urutan: '11', sambutan: isi(
+        'Salam sejahtera bagi kita semua.',
+        'Di SMA, pertanyaan yang paling sering kami dengar adalah: setelah lulus mau ke mana? Kami membicarakannya sejak kelas 10, bukan menjelang ujian.',
+        'Siswa mencoba bidang yang diminatinya lewat proyek riset, berbicara dengan alumni, dan berkonsultasi dengan guru BK. Pilihan akhirnya tetap milik siswa dan keluarga.',
+        'Saat berkunjung, tanyakan apa saja, termasuk soal biaya dan beban belajar. Kami jawab apa adanya.') },
+      'GRU-D012': { nama: 'Lestari Handayani, S.Pd.', jabatan: 'Wakil Kepala Bidang Kesiswaan', bagian: 'Wakil kepala sekolah', tugas: 'Izin siswa, tata tertib, dan ekstrakurikuler.', gambar_id: '', urutan: '12' },
+      'GRU-D013': { nama: 'Dedi Kurniawan, S.T.', jabatan: 'Wakil Kepala Bidang Sarana', bagian: 'Wakil kepala sekolah', tugas: 'Gedung, laboratorium, dan peminjaman ruang.', gambar_id: '', urutan: '13' },
+      'GRU-D014': { nama: 'Fitri Amelia, S.I.Kom.', jabatan: 'Wakil Kepala Bidang Humas', bagian: 'Wakil kepala sekolah', tugas: 'Kunjungan, kerja sama, dan kabar untuk orang tua.', gambar_id: '', urutan: '14' },
+      'GRU-D015': { nama: 'Hendra Saputra, S.E.', jabatan: 'Kepala Tata Usaha', bagian: 'Tata usaha', tugas: 'Surat keterangan, legalisir, dan data siswa.', gambar_id: '', urutan: '15' },
+      'GRU-D016': { nama: 'Yuliana Sari, S.Ak.', jabatan: 'Bendahara', bagian: 'Tata usaha', tugas: 'Pembayaran, kuitansi, dan angsuran.', gambar_id: '', urutan: '16' },
+      'GRU-D017': { nama: 'Ratna Puspita, S.Psi.', jabatan: 'Guru BK', bagian: 'Layanan siswa', tugas: 'Konseling siswa dan pilihan jurusan.', gambar_id: '', urutan: '17' },
+      'GRU-D018': { nama: 'Wahyu Hidayat, S.Kep.', jabatan: 'Petugas UKS', bagian: 'Layanan siswa', tugas: 'Siswa sakit dan obat yang dititipkan orang tua.', gambar_id: '', urutan: '18' },
+      'GRU-D019': { nama: 'Endang Suryani, A.Md.', jabatan: 'Pustakawan', bagian: 'Layanan siswa', tugas: 'Peminjaman buku dan ruang baca.', gambar_id: '', urutan: '19' },
+      'GRU-D020': { nama: 'Rudi Hartanto', jabatan: 'Ketua Komite Sekolah', bagian: 'Komite sekolah', tugas: 'Menyampaikan usulan dan keluhan orang tua ke sekolah.', gambar_id: '', urutan: '20' },
+      'GRU-D021': { nama: 'Sulastri, S.Pd.', jabatan: 'Wali Kelas 1 SD', bagian: 'Guru', jenjang: 'SD', mapel: 'Guru Kelas', pendidikan: 'S1 Pendidikan Guru SD', gambar_id: '', urutan: '21' }
     },
 
     Prestasi: {

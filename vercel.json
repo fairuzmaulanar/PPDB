@@ -38,7 +38,7 @@
       "destination": "/api/halaman?h=berita&slug=:slug"
     },
     {
-      "source": "/:h(beranda|jenjang|profil|sambutan|unggulan|prestasi|fasilitas|kegiatan|ekskul|guru|video|testimoni|ppdb|biaya|berita|agenda|faq|kontak|mitra|daftar|cek|privasi)",
+      "source": "/:h(beranda|jenjang|profil|sambutan|unggulan|prestasi|fasilitas|kegiatan|ekskul|guru|struktur|video|testimoni|ppdb|biaya|berita|agenda|faq|kontak|mitra|daftar|cek|privasi)",
       "destination": "/api/halaman?h=:h"
     }
   ],

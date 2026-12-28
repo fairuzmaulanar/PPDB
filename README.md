@@ -36,6 +36,7 @@ Mode demo diisi penuh dari `js/demo-isi.js` (termasuk sambutan, testimoni, mitra
 |---|---|
 | `index.html` | Beranda: jenjang, profil, cuplikan tiap bagian, jadwal PPDB, biaya, tanya jawab, kontak & peta |
 | `index.html#/guru`, `#/fasilitas`, `#/kegiatan`, `#/prestasi`, `#/berita`, `#/ekskul`, `#/testimoni` | Daftar lengkap tiap bagian |
+| `index.html#/struktur` | Struktur organisasi: bagan, pimpinan, wakil, tata usaha, layanan, komite, guru |
 | `index.html#/daftar` | Formulir PPDB dinamis bertahap (draf otomatis, unggah berkas terkompres) |
 | `index.html#/cek` | Cek status dengan token, ganti berkas, jadwal tes, daftar ulang, unduh bukti |
 | `index.html#/berita/<slug>` | Detail berita |

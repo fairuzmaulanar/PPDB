@@ -6,7 +6,7 @@
   'use strict';
   const URL_API = (typeof GAS_URL !== 'undefined' ? String(GAS_URL) : '').trim();
   const DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec/.test(URL_API);
-  const NC = window.NC = { demo: DEMO, versi: '1.6.0' };
+  const NC = window.NC = { demo: DEMO, versi: '1.7.0' };
   const $ = NC.$ = (s, r) => (r || document).querySelector(s);
   NC.$$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const ls = NC.ls = {
@@ -164,6 +164,27 @@
   };
   NC.tglKey = d => { const x = new Date(d); return isNaN(x) ? '' : x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
   NC.inisial = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+  /** Bagian di halaman Struktur organisasi, berurutan dari atas. Sama dengan BAGIAN_ORANG di Admin.gs. */
+  NC.BAGIAN = ['Yayasan', 'Kepala sekolah', 'Wakil kepala sekolah', 'Tata usaha', 'Layanan siswa', 'Guru', 'Komite sekolah'];
+  NC.PIMPINAN = ['Yayasan', 'Kepala sekolah'];
+  /** Bagian seseorang. Bila belum dipilih di dashboard, dibaca dari jabatannya. */
+  NC.bagianOrang = g => {
+    if (NC.BAGIAN.includes(g.bagian)) return g.bagian;
+    const j = String(g.jabatan || '');
+    if (/\bkomite\b/i.test(j)) return 'Komite sekolah';
+    if (/\b(bk|bp|uks|konselor|konseling|psikolog|pustakawan|perpustakaan|laboran|laboratorium)\b/i.test(j)) return 'Layanan siswa';
+    if (/^\s*(guru|wali kelas)\b/i.test(j)) return 'Guru'; // termasuk "Guru Tetap Yayasan"
+    if (/\byayasan\b/i.test(j)) return 'Yayasan';
+    if (/\b(wakil kepala|waka|wakasek)\b/i.test(j)) return 'Wakil kepala sekolah';
+    if (/tata usaha|bendahara|operator|administrasi|keuangan/i.test(j)) return 'Tata usaha';
+    if (/\bkepsek\b|\b(kepala|direktur)\s+(sekolah|madrasah|unit|jenjang|pendidikan|(tk|paud|sd|mi|smp|mts|sma|smk|ma)(it)?)\b/i.test(j)) return 'Kepala sekolah';
+    return 'Guru';
+  };
+  /** Jenjang seseorang (singkatan), dari isian atau dari jabatannya. Kosong = semua jenjang. */
+  NC.jenjangOrang = (g, daftar) => {
+    if (g.jenjang) return g.jenjang;
+    return (daftar || []).find(x => x && new RegExp('(^|[^A-Za-z])' + String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z])').test(String(g.jabatan || ''))) || '';
+  };
   NC.waLink = (no, teks) => { let s = String(no || '').replace(/\D/g, ''); if (s[0] === '0') s = '62' + s.slice(1); return 'https://wa.me/' + s + (teks ? '?text=' + encodeURIComponent(teks) : ''); };
 
   let toastBox;

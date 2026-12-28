@@ -5,7 +5,7 @@
    ========================================================================== */
 (function () {
   'use strict';
-  const KUNCI = 'nc_demo_db_v7'; // v1.6: contoh perbaikan berkas, jadwal tes, dan daftar ulang; data demo lama di browser diganti
+  const KUNCI = 'nc_demo_db_v8'; // v1.7: struktur organisasi dan sambutan tiap jenjang; data demo lama di browser diganti
   const STATUS = ['Baru', 'Perlu Perbaikan', 'Diverifikasi', 'Diterima', 'Ditolak', 'Cadangan'];
   const KONTEN = { hero: 'Hero', profil: 'Profil', prestasi: 'Prestasi', fasilitas: 'Fasilitas', berita: 'Berita', kegiatan: 'Kegiatan', biaya: 'Biaya', kontak: 'Kontak', jenjang: 'Jenjang', guru: 'Guru', testimoni: 'Testimoni', ekskul: 'Ekskul', agenda: 'Agenda', faq: 'Faq', mitra: 'Mitra' };
   const LEMBAR_DUMMY = ['Hero', 'Profil', 'Prestasi', 'Fasilitas', 'Berita', 'Kegiatan', 'Biaya', 'Kontak', 'Jenjang', 'Guru', 'Testimoni', 'Ekskul', 'Agenda', 'Faq', 'Mitra', 'Periode_PPDB', 'Form_Schema', 'Pendaftar', 'Notifikasi_Log'];
@@ -222,7 +222,7 @@
       if (d.section === 'berita') { it.slug = String(it.slug || it.judul || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'berita'; if (!it.id) { it.tanggal = it.tanggal || tgl(0); it.status = it.status || 'draf'; } }
       let h = arr.find(r => r.id === it.id); const ada = !!h;
       // Isi contoh yang diubah menjadi data sekolah
-      if (h && b(h.is_dummy) && Object.keys(it).some(k => !['id', 'aktif', 'status', 'urutan', 'slug'].includes(k) && String(h[k] || '') !== String(it[k] || ''))) it.is_dummy = 'FALSE';
+      if (h && b(h.is_dummy) && Object.keys(it).some(k => !['id', 'aktif', 'status', 'urutan', 'slug', 'bagian', 'jenjang'].includes(k) && String(h[k] || '') !== String(it[k] || ''))) it.is_dummy = 'FALSE';
       if (h) Object.assign(h, it); else { delete it.id; h = Object.assign({ id: id(d.section.slice(0, 3).toUpperCase()), urutan: String(arr.length + 1), aktif: 'TRUE', is_dummy: 'FALSE' }, it); arr.push(h); }
       audit(s, ada ? 'UBAH_KONTEN' : 'TAMBAH_KONTEN', n, { id: h.id }); simpan(); return salin(h);
     },
