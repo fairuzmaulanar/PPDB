@@ -6,7 +6,7 @@
   'use strict';
   const URL_API = (typeof GAS_URL !== 'undefined' ? String(GAS_URL) : '').trim();
   const DEMO = !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec/.test(URL_API);
-  const NC = window.NC = { demo: DEMO, versi: '1.7.0' };
+  const NC = window.NC = { demo: DEMO, versi: '1.7.1' };
   const $ = NC.$ = (s, r) => (r || document).querySelector(s);
   NC.$$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const ls = NC.ls = {
@@ -33,6 +33,11 @@
   let _demo;
   NC.siapDemo = () => _demo || (_demo = ['js/demo-data.js', 'js/demo-isi.js', 'js/demo.js'].reduce((p, src) => p.then(() => new Promise((ok, gagal) => {
     const s = document.createElement('script'); s.src = src + '?v=' + NC.versi; s.onload = ok; s.onerror = () => gagal(new GalatAPI('Gagal memuat mode demo.', 'JARINGAN')); document.head.appendChild(s);
+  })), Promise.resolve()));
+  /** Isi contoh untuk situs asli, dimuat hanya bila saklar "Tampilkan isi contoh" menyala. */
+  let _contoh;
+  NC.siapContoh = () => _contoh || (_contoh = ['js/demo-data.js', 'js/demo-isi.js'].reduce((p, src) => p.then(() => new Promise((ok, gagal) => {
+    const s = document.createElement('script'); s.src = (NC.alamatBiasa ? '/' : './') + src + '?v=' + NC.versi; s.onload = ok; s.onerror = () => { _contoh = null; gagal(new Error('Isi contoh gagal dimuat.')); }; document.head.appendChild(s);
   })), Promise.resolve()));
   NC.perf = [];
 

@@ -33,6 +33,8 @@ Merah SD, biru SMP, abu-abu SMA. Orang tua di Indonesia mengenali jenjang dari w
 | Struktur organisasi berupa bagan kecil yang bisa dipilih, lalu daftar orang beserta urusannya | Bagan bergambar sulit dibaca di HP; orang tua mencari harus menemui siapa |
 | Komite sekolah di luar garis bagan | Komite adalah mitra, bukan atasan atau bawahan |
 | Pilihan sambutan bergaris warna seragam | Tetap satu arti: warna seragam menandai jenjang |
+| Bagian kosong disembunyikan dari pengunjung, tetapi disebut satu per satu di dashboard | Tanpa pemberitahuan, pemasangan yang berhasil terlihat seperti gagal |
+| Isi contoh di situs asli hanya lewat saklar, berlabel, dan ada pita di atas halaman | Orang tua yang datang harus tahu mana yang belum diisi sekolah |
 | Nomor HP guru tidak punya kolom isian | Halamannya terbuka untuk umum |
 | Jendela isian bertanya dulu bila ada ketikan yang belum disimpan | Menekan area luar tidak boleh menghapus pekerjaan orang |
 | Foto utama selebar layar dengan lapisan gelap | Suasana siswa terlihat lebih dulu; lapisan gelap menjaga teks terbaca di foto apa pun |

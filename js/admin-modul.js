@@ -95,7 +95,7 @@
     const sec = SEC[tabKonten], rows = S.konten[tabKonten] || [];
     el.innerHTML = A.kepala('Konten / <b>Landing Page</b>', 'Kelola Konten Publik', 'Perubahan tampil di situs segera setelah disimpan (cache server otomatis diperbarui).',
       '<a class="btn btn-outline btn-sm" href="./index.html" target="_blank" rel="noopener">' + ic('eye') + 'Pratinjau situs</a>' + (sec.tunggal ? '' : '<button class="btn btn-gold btn-sm" id="kTambah">' + ic('circle-plus') + 'Tambah ' + esc(sec.label.split(' ')[0]) + '</button>')) +
-      '<div class="tabs" role="tablist">' + Object.keys(SEC).map(k => '<button role="tab" aria-selected="' + (k === tabKonten) + '" data-tab="' + k + '">' + ic(SEC[k].ikon, 'ic-sm') + esc(SEC[k].label) + (SEC[k].tunggal ? '' : '<span class="n">' + (S.konten[k] || []).length + '</span>') + '</button>').join('') + '</div><div id="kIsi"></div>';
+      A.kartuKosong() + '<div class="tabs" role="tablist">' + Object.keys(SEC).map(k => '<button role="tab" aria-selected="' + (k === tabKonten) + '" data-tab="' + k + '">' + ic(SEC[k].ikon, 'ic-sm') + esc(SEC[k].label) + (SEC[k].tunggal ? '' : '<span class="n">' + (S.konten[k] || []).length + '</span>') + '</button>').join('') + '</div><div id="kIsi"></div>';
     $$('[data-tab]', el).forEach(b => b.onclick = () => { tabKonten = b.dataset.tab; cariKonten = ''; A.hal.konten(el); });
     const t = $('#kTambah'); if (t) t.onclick = () => editor(tabKonten, null);
     if (sec.tunggal) { kontakForm($('#kIsi')); return; }
@@ -146,6 +146,41 @@
       try { await NC.api('konten.urut', { section: tabKonten, ids: rows.map(r => r.id) }); NC.toast('ok', 'Urutan disimpan'); } catch (err) { NC.galat(err); }
     }
   };
+
+  /** Bagian situs yang masih kosong, supaya pengelola tahu kenapa sesuatu tidak tampil. */
+  function bagianKosong() {
+    const K = S.konten || {}, s = S.settings || {}, asli = k => (K[k] || []).filter(r => String(r.is_dummy).toUpperCase() !== 'TRUE' && String(r.aktif).toUpperCase() !== 'FALSE');
+    const G = asli('guru'), urus = G.filter(g => NC.bagianOrang(g) !== 'Guru'), kep = !!s.kepsek_nama, L = [], cek = (ada, nama, ke) => { if (!ada) L.push([nama, ke]); };
+    let unggul = s.keunggulan; if (typeof unggul === 'string') { try { unggul = JSON.parse(unggul || '[]'); } catch (e) { unggul = []; } }
+    cek((s.kepsek_sambutan && kep) || G.some(g => g.sambutan && NC.PIMPINAN.includes(NC.bagianOrang(g))), 'Sambutan kepala sekolah', '#/pengaturan?ke=st_kepsek_nama');
+    cek(urus.length > 1 || (urus.length + (kep ? 1 : 0) > 0 && G.length > 1), 'Struktur organisasi', '#/konten?tab=guru');
+    cek(G.some(g => NC.bagianOrang(g) === 'Guru'), 'Guru', '#/konten?tab=guru');
+    [['prestasi', 'Prestasi'], ['kegiatan', 'Galeri kegiatan'], ['agenda', 'Agenda'], ['biaya', 'Biaya']].forEach(x => cek(asli(x[0]).length, x[1], '#/konten?tab=' + x[0]));
+    cek((K.berita || []).some(r => String(r.is_dummy).toUpperCase() !== 'TRUE' && r.status === 'terbit'), 'Berita', '#/konten?tab=berita');
+    cek((unggul || []).some(k => k.judul), 'Program unggulan', '#/pengaturan?ke=kgTambah');
+    const kt = (K.kontak || [])[0]; cek(kt && String(kt.is_dummy).toUpperCase() !== 'TRUE' && kt.alamat, 'Kontak dan peta', '#/konten?tab=kontak');
+    return L;
+  }
+  /** Kartu di atas halaman Konten dan Ringkasan. Menghilang sendiri setelah semua bagian terisi. */
+  A.kartuKosong = function () {
+    if (!S.konten || !A.isSuper()) return '';
+    const L = bagianKosong(), nyala = String((S.settings || {}).tampil_contoh).toUpperCase() === 'TRUE';
+    if (!L.length && !nyala) return '';
+    return '<section class="kartu p belum-tampil" aria-labelledby="hKosong"><div class="kartu-h"><div><h2 id="hKosong">' + ic(nyala ? 'eye' : 'eye-off') + (L.length ? L.length + ' bagian belum diisi' : 'Semua bagian sudah diisi') + '</h2><p>' + (nyala ? 'Pengunjung melihat isi contoh berlabel "Contoh" di bagian ini. Kontak, testimoni, dan mitra tidak pernah dicontohkan.' : 'Bagian yang kosong disembunyikan dari pengunjung, jadi situs terlihat belum berubah sampai Anda mengisinya.') + '</p></div>' +
+      '<button type="button" class="btn ' + (nyala ? 'btn-outline' : 'btn-gold') + ' btn-sm" data-contoh="' + (nyala ? '0' : '1') + '" data-sibuk="Menyimpan…">' + (nyala ? 'Sembunyikan isi contoh' : 'Tampilkan isi contoh') + '</button></div>' +
+      (L.length ? '<div class="row wrap">' + L.map(x => '<a class="btn btn-outline btn-sm" href="' + x[1] + '">' + ic('pencil', 'ic-sm') + esc(x[0]) + '</a>').join('') + '</div>' : '') + '</section>';
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-contoh]'); if (!b) return;
+    const nyala = b.dataset.contoh === '1';
+    NC.sibuk(b, async () => {
+      try {
+        S.settings = await NC.api('pengaturan.simpan', { data: { tampil_contoh: nyala } });
+        NC.toast('ok', nyala ? 'Isi contoh ditampilkan' : 'Isi contoh disembunyikan', nyala ? 'Buka situs untuk melihatnya. Pengunjung lain melihatnya dalam 1 sampai 2 menit.' : 'Hanya bagian yang sudah diisi yang tampil.');
+        const h = A.halSaatIni(); if (A.hal[h]) A.hal[h]($('#isi'));
+      } catch (err) { NC.galat(err); }
+    });
+  });
 
   function editor(section, row) {
     const sec = SEC[section], baru = !row;
@@ -495,7 +530,9 @@
   // ==================================================================
   //  PENGATURAN (identitas, branding, keunggulan, dummy, migrasi)
   // ==================================================================
-  A.hal.pengaturan = function (el) {
+  A.hal.pengaturan = function (el, q) {
+    // Datang dari kartu "bagian belum diisi": langsung ke isian yang dituju
+    if (q && q.ke) setTimeout(() => { const t = document.getElementById(q.ke); if (t) { t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); } }, 350);
     const s = S.settings, info = (S.pengaturan || {}).info || {};
     let keu = []; try { keu = typeof s.keunggulan === 'string' ? JSON.parse(s.keunggulan || '[]') : (s.keunggulan || []); } catch (e) { keu = []; }
     const inp = (k, l, o) => '<div class="field"><label for="st_' + k + '">' + l + '</label>' + (o && o.ta ? '<textarea class="textarea" id="st_' + k + '" rows="' + (o.ta || 3) + '">' + esc(s[k] || '') + '</textarea>' : '<input class="input" id="st_' + k + '" value="' + esc(s[k] || '') + '"' + (o && o.p ? ' placeholder="' + esc(o.p) + '"' : '') + '>') + (o && o.h ? '<div class="help">' + o.h + '</div>' : '') + '</div>';
@@ -520,7 +557,7 @@
       inp('kunjungan_info', 'Info kunjungan / Open House', { ta: 3, p: 'Hari dan jam sekolah menerima kunjungan' }) +
       '<p class="help">Tombol "Jadwalkan kunjungan" tampil bila WhatsApp admin terisi, dan membuka WhatsApp dengan pesan siap kirim.</p></section>' +
       '<section class="kartu p c12"><div class="kartu-h"><div><h2>' + ic('list-checks') + 'Program Unggulan</h2><p>Nama program di kiri, bukti atau penjelasannya di kanan. Kosong berarti bagian ini tidak tampil.</p></div><button class="btn btn-outline btn-sm" id="kgTambah">' + ic('plus') + 'Tambah poin</button></div><div id="kgList" class="stack"></div></section>' +
-      '<section class="kartu p c12"><div class="kartu-h"><div><h2>' + ic('eye') + 'Isi Contoh di Situs</h2><p>Guru, prestasi, berita, galeri, biaya, dan agenda contoh tidak tampil di situs. Nyalakan hanya untuk presentasi: semuanya muncul dengan label "Contoh".</p></div></div>' + A.switchHtml('st_tampil_contoh', String(s.tampil_contoh).toUpperCase() === 'TRUE', 'Tampilkan isi contoh berlabel') + '</section>' +
+      '<section class="kartu p c12"><div class="kartu-h"><div><h2>' + ic('eye') + 'Isi Contoh di Situs</h2><p>Guru, prestasi, berita, galeri, biaya, dan agenda contoh tidak tampil di situs. Bila dinyalakan, bagian yang belum Anda isi menampilkan isi contoh berlabel "Contoh", termasuk sambutan dan struktur organisasi.</p></div></div>' + A.switchHtml('st_tampil_contoh', String(s.tampil_contoh).toUpperCase() === 'TRUE', 'Tampilkan isi contoh berlabel') + '</section>' +
       (A.isSuper() ? '<section class="kartu p c12"><div class="kartu-h"><div><h2>' + ic('folder-sync') + 'Migrasi Data dari Spreadsheet Lama</h2><p>Sumber hanya dibaca · cocok berdasarkan nama kolom · aman diulang (idempoten) · pindai dulu sebelum menulis.</p></div></div><div class="row wrap"><div class="input-ic grow" style="min-width:260px">' + ic('link') + '<input class="input" id="mgSumber" placeholder="URL atau ID spreadsheet versi lama"></div><button class="btn btn-outline" id="mgPindai" data-sibuk="Memindai…">' + ic('scan-line') + 'Pindai (dry-run)</button><button class="btn btn-navy" id="mgJalan" data-sibuk="Mengimpor…" disabled>' + ic('database') + 'Jalankan impor</button></div><div id="mgHasil" style="margin-top:14px"></div></section>' : '') +
       '<section class="kartu p c12 bahaya"><div class="kartu-h"><div><h2>' + ic('triangle-alert') + 'Hapus Semua Data Dummy</h2><p>Menghapus permanen baris <span class="mono">is_dummy = TRUE</span> di semua sheet beserta gambar contoh di Drive. Data asli tidak tersentuh.</p></div></div><div id="dmIsi">' + (dum ? dummyIsi(dum) : '<div class="skel" style="height:90px"></div>') + '</div></section>' +
       '</div>';
@@ -828,4 +865,5 @@
   }
 
   document.dispatchEvent(new Event('adm-modul-siap'));
+  if (A.isiKosong) { A.isiKosong(); document.addEventListener('adm-prefetch', A.isiKosong); } // modul ini dan datanya datang setelah Ringkasan tergambar
 })();

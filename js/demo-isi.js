@@ -1,5 +1,6 @@
 /* ==========================================================================
-   ISI PENUH MODE DEMO: hanya dimuat bila GAS_URL kosong, tidak pernah dikirim ke situs asli.
+   ISI CONTOH LENGKAP: untuk mode demo, dan untuk situs asli selama saklar "Tampilkan isi contoh" menyala.
+   Di situs asli isinya hanya digambar di browser, tidak pernah masuk ke database sekolah.
    Semua nama, foto, angka, dan kutipan di berkas ini adalah contoh dan tampil dengan label "Contoh".
    Kunci tabel = id baris di demo-data.js: baris yang id-nya sama dilengkapi, yang belum ada ditambahkan.
    Aturan: tanpa nama siswa, tanpa nama kampus atau lomba asli, nomor telepon dan email tidak bisa dihubungi.
@@ -150,5 +151,18 @@
       'MTR-D001': { nama: 'Lembaga Bahasa Global', urutan: '1' }, 'MTR-D002': { nama: 'Nusantara Robotics Center', urutan: '2' }, 'MTR-D003': { nama: 'Klinik Sehat Keluarga', urutan: '3' },
       'MTR-D004': { nama: 'Sanggar Seni Nusantara', urutan: '4' }, 'MTR-D005': { nama: 'Perpustakaan Kota', urutan: '5' }, 'MTR-D006': { nama: 'Komunitas Literasi Anak', urutan: '6' }
     }
+  };
+
+  /** Semua tabel contoh: dasarnya dari demo-data.js, dilengkapi isi di atas. */
+  window.NC_BARIS_CONTOH = function () {
+    const S = JSON.parse(JSON.stringify(window.NC_SEED)), I = window.NC_ISI_DEMO;
+    Object.keys(I).filter(n => n !== 'settings').forEach(n => {
+      S[n] = S[n] || [];
+      Object.keys(I[n]).forEach(kunci => {
+        const ada = S[n].find(r => r.id === kunci);
+        if (ada) Object.assign(ada, I[n][kunci]); else S[n].push(Object.assign({ id: kunci, aktif: 'TRUE', is_dummy: 'TRUE' }, I[n][kunci]));
+      });
+    });
+    return S;
   };
 })();

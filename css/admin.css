@@ -396,3 +396,8 @@ dialog .privasi { font-size: 0.90625rem; }
 .glb-hapus { flex: 1 1 260px; }
 .glb-hapus .help { margin: 2px 0 0; }
 @media (pointer: coarse) { .btn-sm { min-height: 44px; } .btn-icon.btn-sm { min-width: 44px; } } /* layar sentuh: tombol kecil tetap mudah ditekan */
+
+/* ---------- bagian situs yang belum diisi ---------- */
+.belum-tampil { margin-bottom: 16px; }
+.belum-tampil .kartu-h { flex-wrap: wrap; gap: 12px; }
+.belum-tampil .kartu-h > div { flex: 1 1 260px; }

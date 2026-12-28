@@ -1,7 +1,7 @@
 /* Service Worker: aset statis cache-first (instan & offline), API Apps Script SELALU ke jaringan. */
-const VERSI = 'nc-hub-v1.7.0';
-const ASET = ['./', './index.html', './admin.html', './manifest.json', './css/base.css?v=1.7.0', './css/public.css?v=1.7.0', './css/admin.css?v=1.7.0',
-  './js/config.js?v=1.7.0', './js/icons.js?v=1.7.0', './js/tema-awal.js?v=1.7.0', './js/core.js?v=1.7.0', './js/public.js?v=1.7.0', './js/admin.js?v=1.7.0', './js/admin-modul.js?v=1.7.0', './icons/icon-192.png', './icons/icon-512.png', './icons/hero-latar.svg', './fonts/plus-jakarta-sans-latin.woff2'];
+const VERSI = 'nc-hub-v1.7.1';
+const ASET = ['./', './index.html', './admin.html', './manifest.json', './css/base.css?v=1.7.1', './css/public.css?v=1.7.1', './css/admin.css?v=1.7.1',
+  './js/config.js?v=1.7.1', './js/icons.js?v=1.7.1', './js/tema-awal.js?v=1.7.1', './js/core.js?v=1.7.1', './js/public.js?v=1.7.1', './js/admin.js?v=1.7.1', './js/admin-modul.js?v=1.7.1', './icons/icon-192.png', './icons/icon-512.png', './icons/hero-latar.svg', './fonts/plus-jakarta-sans-latin.woff2'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSI).then(c => c.addAll(ASET)).catch(() => { })); self.skipWaiting(); });
 self.addEventListener('activate', e => {

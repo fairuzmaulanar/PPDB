@@ -164,7 +164,7 @@ Menu **Go-Live** di dashboard memeriksa semuanya secara otomatis (15 butir). Yan
 
 ## Pembaruan ke v1.7: Struktur Organisasi, Sambutan Tiap Jenjang, dan Alur Lengkap Orang Tua
 
-Bisa langsung dari v1.3 sampai v1.6. **Sudah memasang v1.6?** Di Langkah 1 cukup ganti `Kode` dan `Admin`, berkas lainnya sama. Kerjakan **backend dulu, baru frontend**. Data, foto, dan setelan sekolah tidak hilang.
+Bisa langsung dari v1.3 sampai v1.6. **Sudah memasang v1.6?** Di Langkah 1 cukup ganti `Kode` dan `Admin`, berkas lainnya sama. **Sudah v1.7.0?** Lewati Langkah 1, backend v1.7.1 tidak berubah. Kerjakan **backend dulu, baru frontend**. Data, foto, dan setelan sekolah tidak hilang.
 
 ### Langkah 1: Backend (Apps Script)
 1. Buka proyek Apps Script yang sudah ada. **Jangan buat proyek baru.**
@@ -179,6 +179,9 @@ Bisa langsung dari v1.3 sampai v1.6. **Sudah memasang v1.6?** Di Langkah 1 cukup
 4. Buka `alamat-situs/api/sehat`. Tulisan `"sehat":true` berarti situs dan server sudah tersambung.
 
 Kalau situs bermasalah setelah pembaruan: di Vercel buka **Deployments**, pilih yang sebelumnya, lalu **Instant Rollback**.
+
+### Situs terlihat belum berubah?
+Bagian tanpa isi disembunyikan dari pengunjung. Buka dashboard, halaman **Ringkasan**: kartu **bagian belum diisi** menyebut apa saja yang kosong dan membawa Anda ke isiannya. Tombol **Tampilkan isi contoh** (v1.7.1) mengisi bagian kosong dengan contoh berlabel. Contoh itu hanya digambar di browser, tidak masuk ke database, dan hilang sendiri begitu bagiannya diisi. Kontak, testimoni, mitra, akreditasi, dan jumlah siswa tidak pernah dicontohkan. Sembunyikan isi contoh sebelum alamat situs dibagikan ke orang tua.
 
 ### Mengisi struktur organisasi dan sambutan
 Buka **Konten → Guru & Staf**.

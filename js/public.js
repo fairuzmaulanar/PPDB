@@ -322,7 +322,7 @@
   // ---------- guru ----------
   const kartuGuru = (g, L) => '<li class="gru">' + (g.gambar_id ? bingkai('gru-ft', g.gambar_id, g.nama, 400, 1, { contoh: true }) : avatar(g, 'gru-ft')) + '<div><h3>' + esc(g.nama) + '</h3>' + [g.jabatan, g.mapel, g.pendidikan, !g.contoh && NC.fotoContoh(g.gambar_id) ? 'Foto ilustrasi' : ''].filter(Boolean).map(x => '<p>' + esc(x) + '</p>').join('') + tanda(g, L) + '</div></li>';
   function guru() {
-    const L = guruSaja(), str = tampilSeksi('struktur', pengurus().length > 1);
+    const L = guruSaja(), str = tampilSeksi('struktur', pengurus().length > 1 || (pengurus().length === 1 && daftarOrang().length > 1));
     if (!tampilSeksi('guru', L.length > 0)) return;
     $('#guruIsi').innerHTML = kepala('Guru dan tenaga pendidik', L, { aksi: (L.length > 4 ? keHalaman('guru', 'Lihat ' + L.length + ' guru') : '') + (str ? keHalaman('struktur', 'Struktur organisasi') : '') }) + '<ul class="grid-guru">' + L.slice(0, 4).map(g => kartuGuru(g, L)).join('') + '</ul>';
   }
@@ -440,6 +440,38 @@
   }
   document.addEventListener('nc-bisa-pasang', () => { const b = $('#btnPasang'); if (b) b.hidden = !NC.promptPasang; });
 
+  // ---------- isi contoh di situs asli (saklar di dashboard) ----------
+  const ya = v => String(v).toUpperCase() === 'TRUE';
+  const geserHari = n => { const t = new Date(Date.now() + (+n || 0) * 864e5); return t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate()); };
+  /**
+   * Bagian yang belum diisi sekolah dilengkapi isi contoh, dan semuanya berlabel "Contoh".
+   * Begitu bagian itu punya satu isi asli, contohnya hilang. Yang tidak pernah dicontohkan di situs asli:
+   * testimoni, mitra, kontak, akreditasi, NPSN, dan jumlah siswa.
+   */
+  function gabungContoh(d) {
+    const S = window.NC_BARIS_CONTOH(), I = window.NC_ISI_DEMO.settings, o = Object.assign({}, d, { settings: Object.assign({}, d.settings) }), asli = k => (d[k] || []).filter(r => !r.contoh);
+    const ambil = n => (S[n] || []).filter(r => ya(r.aktif === undefined ? 'TRUE' : r.aktif)).map(r => { const x = Object.assign({}, r, { contoh: true }); delete x.is_dummy; delete x.aktif; if (/^seed:/.test(x.gambar_id || '')) x.gambar_id = ''; return x; }).sort((a, b) => (+a.urutan || 999) - (+b.urutan || 999));
+    const bertanggal = L => L.map(r => Object.assign(r, { tanggal: geserHari(r.tanggal) }));
+    const isi = { guru: () => ambil('Guru'), prestasi: () => ambil('Prestasi'), biaya: () => ambil('Biaya'), kegiatan: () => bertanggal(ambil('Kegiatan')), agenda: () => bertanggal(ambil('Agenda')).sort((a, b) => a.tanggal.localeCompare(b.tanggal)), berita: () => bertanggal(ambil('Berita').filter(b => b.status === 'terbit')).sort((a, b) => b.tanggal.localeCompare(a.tanggal)) };
+    Object.keys(isi).forEach(k => { const A = asli(k); o[k] = A.length ? A : isi[k](); });
+    const s = o.settings;
+    if (!(s.kepsek_nama && s.kepsek_sambutan) && !asli('guru').length) { ['kepsek_nama', 'kepsek_jabatan', 'kepsek_foto_id', 'kepsek_sambutan'].forEach(k => { s[k] = I[k]; }); s.sambutan_contoh = true; }
+    if (!(s.keunggulan || []).some(k => k.judul)) s.keunggulan = I.keunggulan.map(k => Object.assign({ contoh: true }, k));
+    return o;
+  }
+  let urutTerima = 0;
+  /** Pintu masuk data dari cache maupun server. */
+  function terimaIsi(d) {
+    const no = ++urutTerima, pita = $('#pitaContoh');
+    if (NC.demo || !ya(d.settings.tampil_contoh)) { if (pita) pita.remove(); renderSemua(d); return; }
+    const gambar = () => {
+      if (no !== urutTerima) return; // sudah ada data yang lebih baru
+      if (!$('#pitaContoh')) document.body.insertAdjacentHTML('afterbegin', '<p class="pita-demo" id="pitaContoh">Bagian bertanda "Contoh" belum diisi sekolah.</p>');
+      renderSemua(gabungContoh(d));
+    };
+    if (window.NC_BARIS_CONTOH) gambar();
+    else NC.siapContoh().then(gambar).catch(e => { console.error(e); if (no === urutTerima) renderSemua(d); });
+  }
   function renderSemua(d) {
     D = d;
     brand(d.settings);
@@ -779,7 +811,7 @@
     const simpanTok = (NC.ls.get('nc_token_saya', []) || []).filter(t => t !== r.token); simpanTok.unshift(r.token); NC.ls.set('nc_token_saya', simpanTok.slice(0, 5));
     F.nilai = {}; F.berkas = {}; F.step = 0; F.reqId = null; F.setuju = false; F.mulai = Date.now(); F.ts = '';
     NC.api('notif.proses', {}).catch(() => { /* trigger 1 menit sebagai cadangan */ });
-    NC.store.swr('boot', () => NC.api('public.boot'), { force: true, onData: renderSemua }).catch(() => { });
+    NC.store.swr('boot', () => NC.api('public.boot'), { force: true, onData: terimaIsi }).catch(() => { });
     $('#vDaftar').innerHTML = kerangkaHal('Pendaftaran terkirim', esc(r.periode) + ', tahun ajaran ' + esc(r.tahun_ajaran), '<div class="card sukses"><div class="centang">' + ic('check') + '</div><h2>Terima kasih, ' + esc(r.nama) + '</h2><p class="muted">Data diterima pada ' + NC.tglJam(r.tanggal) + '.</p>' +
       '<div class="token-box"><div class="fs13 muted">Token pendaftaran Anda</div><div class="tk" id="tkTeks">' + esc(r.token) + '</div><button class="btn btn-outline btn-sm" id="btnSalin" style="margin-top:10px">Salin token</button></div>' +
       '<p class="help">Konfirmasi dikirim ke ' + esc(r.email || 'email Anda') + (r.no_wa ? ' dan WhatsApp ' + esc(r.no_wa) : '') + '. Simpan token ini, karena status hanya bisa dibuka dengan token.</p>' +
@@ -903,7 +935,7 @@
     } catch (e) { console.error('Isi awal tidak terbaca:', e); }
   })();
   rute();
-  NC.store.swr('boot', () => NC.api('public.boot'), { ttl: 120000, onData: renderSemua, onError: () => NC.toast('warn', 'Menampilkan data tersimpan', 'Server belum merespons, data akan diperbarui otomatis.') })
+  NC.store.swr('boot', () => NC.api('public.boot'), { ttl: 120000, onData: terimaIsi, onError: () => NC.toast('warn', 'Menampilkan data tersimpan', 'Server belum merespons, data akan diperbarui otomatis.') })
     .catch(gagalMuat);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D) NC.store.swr('boot', () => NC.api('public.boot'), { ttl: 120000, onData: renderSemua }).catch(() => { }); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D) NC.store.swr('boot', () => NC.api('public.boot'), { ttl: 120000, onData: terimaIsi }).catch(() => { }); });
 })();

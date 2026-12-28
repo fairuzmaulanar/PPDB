@@ -239,7 +239,7 @@
   let _modul;
   function muatModul() {
     return _modul || (_modul = new Promise((ok, gagal) => {
-      const s = document.createElement('script'); s.src = './js/admin-modul.js?v=1.7.0'; s.onload = ok;
+      const s = document.createElement('script'); s.src = './js/admin-modul.js?v=1.7.1'; s.onload = ok;
       s.onerror = () => { _modul = null; gagal(new Error('Gagal memuat modul')); NC.toast('err', 'Gagal memuat modul dashboard', 'Periksa koneksi lalu muat ulang.'); };
       document.head.appendChild(s);
     }));
@@ -344,7 +344,7 @@
     const kpi = (c, judul, ikon, nilai, kanan, kaki, extra) => '<div class="kartu kpi" style="--c:' + c + '"><div class="kpi-h"><span>' + judul + '</span><span class="kpi-ic">' + ic(ikon) + '</span></div><div class="kpi-v"><b>' + nilai + '</b>' + (kanan || '') + '</div>' + (kaki ? '<div class="kpi-f">' + kaki + '</div>' : '') + (extra || '') + '</div>';
     el.innerHTML = A.kepala('<span class="chip-mc"><span class="dot"></span>Mission Control</span> ' + esc(S.settings.nama_sekolah || ''), 'Ringkasan Seleksi PPDB' + (per ? ' ' + esc(per.tahun_ajaran) : ''), per ? esc(per.nama) + ' · ' + per.status + ' · ' + NC.tgl(per.tanggal_buka) + ' – ' + NC.tgl(per.tanggal_tutup) : 'Belum ada periode PPDB.',
       '<div class="seg" role="group" aria-label="Pilih periode">' + S.periode.slice(0, 4).map(p => '<button data-pid="' + esc(p.id) + '" aria-pressed="' + (p.id === S.pid) + '">' + esc(p.nama.length > 22 ? p.nama.slice(0, 20) + '…' : p.nama) + '</button>').join('') + '</div><button class="btn btn-gold btn-sm" id="btnXls" data-sibuk="Menyiapkan…">' + ic('download') + 'Unduh Excel</button>') +
-      '<div class="grid-kpi">' +
+      '<div id="tempatKosong"></div><div class="grid-kpi">' +
       kpi('var(--gold)', 'Total Pendaftar', 'users', NC.angka(terisi), '<span class="pill p-gold">' + ic('trending-up', 'ic-sm') + '+' + nHari + ' hari ini</span>', 'Kuota: <b>' + (kuota ? NC.angka(kuota) + ' kursi' : 'tanpa batas') + '</b>') +
       kpi('var(--st-baru)', 'Perlu Verifikasi', 'clipboard-check', NC.angka(hit.Baru), hit.Baru ? '<a class="pill p-info" href="#/pendaftar?status=Baru">Tinjau</a>' : '<span class="pill p-ok">Beres</span>', '<span class="dot"></span>Status “Baru” menunggu verifikator') +
       kpi('var(--st-terima)', 'Pendaftar Hari Ini', 'zap', NC.angka(nHari), '<span class="pill ' + (delta >= 0 ? 'p-ok' : 'p-err') + '">' + ic(delta >= 0 ? 'arrow-up' : 'arrow-down', 'ic-sm') + Math.abs(delta) + '%</span>', 'Kemarin: <b>' + nKemarin + ' pendaftar</b>') +
@@ -411,9 +411,12 @@
     } else $('#jadwal').innerHTML = '<p class="muted fs13">Belum ada periode.</p><a class="btn btn-gold btn-sm" href="#/periode">Buat periode</a>';
 
     el.querySelector('.kepala .seg').onclick = e => { const b = e.target.closest('[data-pid]'); if (b) { S.pid = b.dataset.pid; S.pilih.clear(); renderShell(); A.hal.ringkasan(el); } };
+    A.isiKosong();
     $('#btnXls').onclick = () => A.unduhExcel($('#btnXls'), { periode_id: S.pid });
   };
 
+  /** Kartu "bagian belum diisi" menunggu modul Konten dan datanya, jadi disusulkan. Demo tidak perlu diingatkan di sini. */
+  A.isiKosong = () => { const t = $('#tempatKosong'); if (t && !NC.demo && A.kartuKosong) t.innerHTML = A.kartuKosong(); };
   A.unduhExcel = (btn, f) => NC.sibuk(btn, async () => {
     try {
       const r = await NC.api('laporan.excel', f, { timeout: 150000 });

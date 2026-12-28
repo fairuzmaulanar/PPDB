@@ -29,16 +29,9 @@
   const programContoh = k => ISI.settings.keunggulan.some(x => x.judul === k.judul && x.teks === k.teks);
 
   function bangun() {
-    const S = salin(window.NC_SEED), db = { settings: S.settings };
+    const S = window.NC_BARIS_CONTOH(), db = { settings: S.settings };
     // Demo memperlihatkan semua bagian dalam keadaan terisi (js/demo-isi.js); setiap isi contoh tetap berlabel "Contoh"
     Object.assign(db.settings, SETELAN_CONTOH, { tampil_contoh: 'TRUE' });
-    Object.keys(ISI).filter(n => n !== 'settings').forEach(n => {
-      S[n] = S[n] || [];
-      Object.keys(ISI[n]).forEach(kunci => {
-        const ada = S[n].find(r => r.id === kunci);
-        if (ada) Object.assign(ada, ISI[n][kunci]); else S[n].push(Object.assign({ id: kunci, aktif: 'TRUE', is_dummy: 'TRUE' }, ISI[n][kunci]));
-      });
-    });
     const gbr = v => /^seed:/.test(v || '') ? 'https://picsum.photos/seed/' + v.slice(5) + '/1280/800' : v;
     Object.keys(S).filter(k => k !== 'settings').forEach(k => {
       db[k] = S[k].map(r => {
