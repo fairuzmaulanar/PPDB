@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Dashboard Admin — shell, login (Google OAuth + darurat), Ringkasan, Pendaftar.
+   Dashboard Admin: shell, login (Google OAuth + darurat), Ringkasan, Pendaftar.
    Modul lain (Konten, Periode, Form Builder, Notifikasi, Pengaturan, Akses)
    ada di admin-modul.js dan dimuat di latar setelah layar pertama tampil.
    Pola cepat: login → bootstrap 1 panggilan → prefetch batch 1 panggilan →
@@ -8,10 +8,10 @@
 (function () {
   'use strict';
   const { $, $$, esc, ic } = NC;
-  const STATUS = ['Baru', 'Diverifikasi', 'Diterima', 'Ditolak', 'Cadangan'];
+  const STATUS = ['Baru', 'Perlu Perbaikan', 'Diverifikasi', 'Diterima', 'Ditolak', 'Cadangan'];
   /* Urutan & warna grafik komposisi divalidasi (dataviz validate_palette, terang & gelap) */
-  const WARNA_GRAFIK = { Diterima: '#16A34A', Diverifikasi: '#0891B2', Cadangan: '#A855F7', Ditolak: '#EF4444', Baru: '#3B82F6' };
-  const URUT_GRAFIK = ['Diterima', 'Diverifikasi', 'Cadangan', 'Ditolak', 'Baru'];
+  const WARNA_GRAFIK = { Diterima: '#16A34A', Diverifikasi: '#0891B2', Cadangan: '#A855F7', Ditolak: '#EF4444', 'Perlu Perbaikan': '#EA580C', Baru: '#3B82F6' };
+  const URUT_GRAFIK = ['Diterima', 'Diverifikasi', 'Perlu Perbaikan', 'Cadangan', 'Ditolak', 'Baru'];
   const S = { me: null, settings: {}, periode: [], pendaftar: [], notif: null, konten: null, template: null, log: null, pengguna: null, audit: null, form: {}, pid: null, kotor: false, filter: { q: '', status: '', dari: '', sampai: '', jalur: '', hal: 1, per: 25, urut: 'tgl' }, pilih: new Set() };
   const A = window.ADM = { S, hal: {}, STATUS };
   const SESI_K = 'nc_sesi_admin';
@@ -193,7 +193,7 @@
     const q = $('#cariQ').value.trim().toLowerCase(), box = $('#cariHasil');
     if (q.length < 2) { box.hidden = true; return; }
     const h = S.pendaftar.filter(p => (p.nama + ' ' + p.token + ' ' + p.email + ' ' + p.no_wa).toLowerCase().includes(q)).slice(0, 8);
-    box.innerHTML = h.length ? h.map(p => '<button role="option" data-id="' + esc(p.id) + '"><span class="avatar" style="width:30px;height:30px;font-size:11px">' + esc(NC.inisial(p.nama)) + '</span><span class="grow"><b class="fs13 trunc" style="display:block">' + esc(p.nama) + '</b><span class="mono fs12 muted">' + esc(p.token) + '</span></span>' + A.pill(p.status) + '</button>').join('') : '<p class="muted fs13 tc" style="padding:12px">Tidak ada hasil untuk “' + esc(q) + '”.</p>';
+    box.innerHTML = h.length ? h.map(p => '<button role="option" data-id="' + esc(p.id) + '"><span class="avatar" style="width:30px;height:30px;font-size:0.6875rem">' + esc(NC.inisial(p.nama)) + '</span><span class="grow"><b class="fs13 trunc" style="display:block">' + esc(p.nama) + '</b><span class="mono fs12 muted">' + esc(p.token) + '</span></span>' + A.pill(p.status) + '</button>').join('') : '<p class="muted fs13 tc" style="padding:12px">Tidak ada hasil untuk “' + esc(q) + '”.</p>';
     box.hidden = false;
     $$('button', box).forEach(b => b.onclick = () => { box.hidden = true; $('#cariQ').value = ''; A.bukaPendaftar(b.dataset.id); });
   }
@@ -225,7 +225,7 @@
     $$('#railNav a, #bnav a').forEach(a => { if (a.dataset.h === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     const isi = $('#isi');
     const def = A.hal[id];
-    document.title = (MENU.find(m => m.id === id) || {}).label + ' — Dashboard ' + (S.settings.singkatan || 'NC') + ' Hub';
+    document.title = (MENU.find(m => m.id === id) || {}).label + ' | Dashboard ' + (S.settings.singkatan || 'NC') + ' Hub';
     NC.transisi(() => {
       if (def) { isi.innerHTML = ''; def(isi, r.q); }
       else { isi.innerHTML = A.skel(); muatModul().then(() => { if (halSaatIni === id && A.hal[id]) { isi.innerHTML = ''; A.hal[id](isi, r.q); } }); }
@@ -239,7 +239,7 @@
   let _modul;
   function muatModul() {
     return _modul || (_modul = new Promise((ok, gagal) => {
-      const s = document.createElement('script'); s.src = './js/admin-modul.js?v=1.4.0'; s.onload = ok;
+      const s = document.createElement('script'); s.src = './js/admin-modul.js?v=1.6.0'; s.onload = ok;
       s.onerror = () => { _modul = null; gagal(new Error('Gagal memuat modul')); NC.toast('err', 'Gagal memuat modul dashboard', 'Periksa koneksi lalu muat ulang.'); };
       document.head.appendChild(s);
     }));
@@ -351,7 +351,7 @@
       kpi('var(--gold)', 'Kuota Terisi', 'layers', kuota ? NC.angka(terisi) + '<small> / ' + NC.angka(kuota) + '</small>' : NC.angka(terisi), kuota ? '<span class="pill p-gold">' + persen + '%</span>' : '', '', kuota ? '<div class="bar-mini"><i style="width:' + Math.min(100, persen) + '%"></i></div>' : '') +
       '</div><div class="bento">' +
       '<section class="kartu p c6" aria-labelledby="hTren"><div class="kartu-h"><div><h2 id="hTren">' + ic('chart-column') + 'Tren Pendaftaran Harian</h2><p>Jumlah formulir masuk per hari</p></div><div class="seg" id="segRentang">' + [[7, '7 Hari'], [30, '30 Hari'], [0, 'Semua']].map(x => '<button data-r="' + x[0] + '" aria-pressed="' + (rentang === x[0]) + '">' + x[1] + '</button>').join('') + '</div></div><div id="grafTren"></div><div class="row between fs13 muted" style="margin-top:10px" id="trenKaki"></div></section>' +
-      '<section class="kartu p c3" aria-labelledby="hKuota"><div class="kartu-h"><h3 id="hKuota">' + ic('target') + 'Penyerapan Kuota</h3></div>' + A.cincin(persen, 'Kapasitas') + '<div class="baris-info"><span>Diterima</span><b>' + NC.angka(hit.Diterima) + ' siswa</b></div><div class="baris-info"><span>Pagu maksimal</span><b>' + (kuota ? NC.angka(kuota) + ' siswa' : '—') + '</b></div><div class="baris-info"><span>Daftar tunggu</span><b style="color:var(--st-cadangan)">' + NC.angka(hit.Cadangan) + ' siswa</b></div></section>' +
+      '<section class="kartu p c3" aria-labelledby="hKuota"><div class="kartu-h"><h3 id="hKuota">' + ic('target') + 'Penyerapan Kuota</h3></div>' + A.cincin(persen, 'Kapasitas') + '<div class="baris-info"><span>Diterima</span><b>' + NC.angka(hit.Diterima) + ' siswa</b></div><div class="baris-info"><span>Pagu maksimal</span><b>' + (kuota ? NC.angka(kuota) + ' siswa' : '-') + '</b></div><div class="baris-info"><span>Daftar tunggu</span><b style="color:var(--st-cadangan)">' + NC.angka(hit.Cadangan) + ' siswa</b></div></section>' +
       '<section class="kartu p c3" aria-labelledby="hKomp"><div class="kartu-h"><h3 id="hKomp">' + ic('chart-pie') + 'Komposisi Status</h3></div>' + A.daftarBar(URUT_GRAFIK.map(s => ({ label: s, nilai: hit[s] || 0, warna: WARNA_GRAFIK[s] })), terisi) + '<a class="btn btn-outline btn-sm btn-block" style="margin-top:16px" href="#/pendaftar">Kelola pendaftar' + ic('chevron-right') + '</a></section>' +
       '<section class="kartu p c4" aria-labelledby="hIns"><div class="kartu-h"><h3 id="hIns">' + ic('sparkles') + 'Insight Otomatis</h3></div><div class="insight"><b class="fs13">Analisis data periode ini</b><ul id="insight"></ul></div></section>' +
       '<section class="kartu p c4" aria-labelledby="hJalur"><div class="kartu-h"><h3 id="hJalur">' + ic('list-checks') + 'Per Jalur Pendaftaran</h3></div><div id="perJalur"></div></section>' +
@@ -386,24 +386,25 @@
     if (terisi) {
       const rata = tren.tot / tren.data.length;
       ins.push('Total <b>' + terisi + '</b> pendaftar; <b>' + nHari + '</b> masuk hari ini' + (nKemarin ? ' (kemarin ' + nKemarin + ')' : '') + '.');
-      if (hit.Baru) ins.push('<b>' + hit.Baru + '</b> berkas berstatus Baru — prioritaskan verifikasi agar notifikasi cepat terkirim.');
+      if (hit.Baru) ins.push('<b>' + hit.Baru + '</b> berkas berstatus Baru. Prioritaskan verifikasi agar notifikasi cepat terkirim.');
       if (kuota) { const sisa = kuota - terisi; ins.push(sisa > 0 ? 'Sisa kuota <b>' + sisa + '</b> kursi' + (rata > 0 ? '; dengan rata-rata ' + rata.toFixed(1) + '/hari, kuota penuh dalam ±<b>' + Math.ceil(sisa / rata) + ' hari</b>.' : '.') : 'Kuota sudah <b>penuh</b>; periode tertutup otomatis untuk pendaftar baru.'); }
+      const nDu = list.filter(duMenunggu).length; if (nDu) ins.push('<b>' + nDu + '</b> daftar ulang menunggu diperiksa. <a href="#/pendaftar?status=du">Buka daftarnya</a>.');
       const tolak = terisi ? Math.round((hit.Ditolak || 0) / terisi * 100) : 0;
-      if (tolak >= 10) ins.push('Rasio ditolak <b>' + tolak + '%</b> cukup tinggi — cek kejelasan persyaratan berkas di formulir.');
+      if (tolak >= 10) ins.push('Rasio ditolak <b>' + tolak + '%</b> cukup tinggi. Cek kejelasan persyaratan berkas di formulir.');
       const hariMaks = {}; list.forEach(p => { const d = new Date(p.tanggal_daftar).toLocaleDateString('id-ID', { weekday: 'long' }); hariMaks[d] = (hariMaks[d] || 0) + 1; });
       const hm = Object.keys(hariMaks).sort((a, b) => hariMaks[b] - hariMaks[a])[0];
-      if (hm) ins.push('Pendaftaran paling ramai pada hari <b>' + hm + '</b> — jadwalkan piket verifikator.');
+      if (hm) ins.push('Pendaftaran paling ramai pada hari <b>' + hm + '</b>. Jadwalkan piket verifikator.');
     } else ins.push('Belum ada pendaftar pada periode ini. Bagikan tautan formulir PPDB ke calon orang tua.');
-    if (S.notif && S.notif.gagal) ins.push('<b>' + S.notif.gagal + '</b> notifikasi gagal terkirim — cek menu Notifikasi.');
+    if (S.notif && S.notif.gagal) ins.push('<b>' + S.notif.gagal + '</b> notifikasi gagal terkirim. Cek menu Notifikasi.');
     $('#insight').innerHTML = ins.map(x => '<li>' + ic('circle-check', 'ic-sm') + '<span>' + x + '</span></li>').join('');
 
     // terbaru
-    $('#tbTerbaru').innerHTML = list.slice(0, 6).map(p => '<tr class="klik" data-id="' + esc(p.id) + '"><td><span class="tag-token">' + esc(p.token) + '</span></td><td class="utama"><div class="nama-sel"><span class="avatar">' + esc(NC.inisial(p.nama)) + '</span><span><b>' + esc(p.nama) + '</b><small>' + esc(A.jaw(p, 'asal_sekolah') || p.email) + '</small></span></div></td><td>' + esc(A.jaw(p, 'jalur') || '—') + '</td><td class="muted" style="white-space:nowrap">' + NC.relatif(p.tanggal_daftar) + '</td><td>' + A.pill(p.status) + '</td><td class="tr m-sembunyi"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Lihat detail ' + esc(p.nama) + '">' + ic('eye') + '</button></td></tr>').join('') || '<tr><td colspan="6">' + A.kosong('inbox', 'Belum ada pendaftar', 'Pendaftar baru akan muncul di sini secara otomatis.') + '</td></tr>';
+    $('#tbTerbaru').innerHTML = list.slice(0, 6).map(p => '<tr class="klik" data-id="' + esc(p.id) + '"><td><span class="tag-token">' + esc(p.token) + '</span></td><td class="utama"><div class="nama-sel"><span class="avatar">' + esc(NC.inisial(p.nama)) + '</span><span><b>' + esc(p.nama) + '</b><small>' + esc(A.jaw(p, 'asal_sekolah') || p.email) + '</small></span></div></td><td>' + esc(A.jaw(p, 'jalur') || '-') + '</td><td class="muted" style="white-space:nowrap">' + NC.relatif(p.tanggal_daftar) + '</td><td>' + A.pill(p.status) + '</td><td class="tr m-sembunyi"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Lihat detail ' + esc(p.nama) + '">' + ic('eye') + '</button></td></tr>').join('') || '<tr><td colspan="6">' + A.kosong('inbox', 'Belum ada pendaftar', 'Pendaftar baru akan muncul di sini secara otomatis.') + '</td></tr>';
     $('#tbTerbaru').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr) A.bukaPendaftar(tr.dataset.id); };
 
     // gateway & jadwal
     const n = S.notif;
-    $('#gw').innerHTML = n ? '<div class="baris-info"><span>WhatsApp (Fonnte)</span>' + (n.wa_aktif && n.token_ada ? '<span class="pill p-ok">Aktif</span>' : '<span class="pill p-mut">' + (n.token_ada ? 'Nonaktif' : 'Token kosong') + '</span>') + '</div><div class="baris-info"><span>Email (MailApp)</span>' + (n.email_aktif ? '<span class="pill p-ok">Aktif</span>' : '<span class="pill p-mut">Nonaktif</span>') + '</div><div class="baris-info"><span>Sisa kuota email</span><b>' + (n.kuota_email == null ? '—' : n.kuota_email) + '</b></div><div class="baris-info"><span>Antre / Gagal</span><b>' + n.antri + ' / <span style="color:var(--st-tolak)">' + n.gagal + '</span></b></div><a class="btn btn-outline btn-sm btn-block" style="margin-top:10px" href="#/notifikasi">Kelola notifikasi</a>' : '<div class="skel" style="height:120px"></div>';
+    $('#gw').innerHTML = n ? '<div class="baris-info"><span>WhatsApp (Fonnte)</span>' + (n.wa_aktif && n.token_ada ? '<span class="pill p-ok">Aktif</span>' : '<span class="pill p-mut">' + (n.token_ada ? 'Nonaktif' : 'Token kosong') + '</span>') + '</div><div class="baris-info"><span>Email (MailApp)</span>' + (n.email_aktif ? '<span class="pill p-ok">Aktif</span>' : '<span class="pill p-mut">Nonaktif</span>') + '</div><div class="baris-info"><span>Sisa kuota email</span><b>' + (n.kuota_email == null ? '-' : n.kuota_email) + '</b></div><div class="baris-info"><span>Antre / Gagal</span><b>' + n.antri + ' / <span style="color:var(--st-tolak)">' + n.gagal + '</span></b></div><a class="btn btn-outline btn-sm btn-block" style="margin-top:10px" href="#/notifikasi">Kelola notifikasi</a>' : '<div class="skel" style="height:120px"></div>';
     if (per) {
       const tutup = new Date(per.tanggal_tutup.length <= 16 ? per.tanggal_tutup + ':00+07:00' : per.tanggal_tutup), sisaH = Math.ceil((tutup - Date.now()) / 864e5);
       $('#jadwal').innerHTML = '<div class="baris-info"><span>Dibuka</span><b>' + NC.tgl(per.tanggal_buka) + '</b></div><div class="baris-info"><span>Ditutup</span><b>' + NC.tgl(per.tanggal_tutup) + '</b></div><div class="baris-info"><span>Status</span>' + (sisaH > 0 && per.buka ? '<span class="pill ' + (sisaH <= 7 ? 'p-err' : 'p-gold') + '">H-' + sisaH + '</span>' : '<span class="pill p-mut">' + esc(per.status) + '</span>') + '</div><a class="btn btn-outline btn-sm btn-block" style="margin-top:10px" href="#/periode">Kelola periode</a>';
@@ -416,7 +417,7 @@
   A.unduhExcel = (btn, f) => NC.sibuk(btn, async () => {
     try {
       const r = await NC.api('laporan.excel', f, { timeout: 150000 });
-      NC.unduhB64(r.b64, r.mime, r.nama);
+      await NC.unduhB64(r.b64, r.mime, r.nama);
       NC.toast('ok', 'Laporan diunduh', r.jumlah + ' pendaftar' + (r.demo ? ' · mode demo: format CSV' : ''));
     } catch (e) { NC.galat(e); }
   });
@@ -424,11 +425,12 @@
   // ------------------------------------------------------------------
   //  HALAMAN: PENDAFTAR (filter lokal instan, bulk, detail drawer)
   // ------------------------------------------------------------------
+  const duMenunggu = p => !!(p.du && p.du.status === 'Menunggu');
   function terfilter() {
     const f = S.filter, q = f.q.toLowerCase();
     let l = pendaftarPeriode();
     if (q) l = l.filter(p => (p.nama + ' ' + p.token + ' ' + p.email + ' ' + p.no_wa + ' ' + A.jaw(p, 'nisn') + ' ' + A.jaw(p, 'asal_sekolah')).toLowerCase().includes(q));
-    if (f.status) l = l.filter(p => p.status === f.status);
+    if (f.status) l = l.filter(p => f.status === 'du' ? duMenunggu(p) : p.status === f.status);
     if (f.jalur) l = l.filter(p => A.jaw(p, 'jalur') === f.jalur);
     if (f.dari) l = l.filter(p => NC.tglKey(p.tanggal_daftar) >= f.dari);
     if (f.sampai) l = l.filter(p => NC.tglKey(p.tanggal_daftar) <= f.sampai);
@@ -444,11 +446,11 @@
     if (segarkan && el.querySelector('#tbPdf')) { tabel(); return; }
     el.innerHTML = A.kepala('Portal PPDB / <b>Pendaftar</b>', 'Pendaftar PPDB', 'Verifikasi berkas, ubah status, kirim notifikasi, dan unduh laporan.',
       '<button class="btn btn-gold btn-sm" id="btnXls2" data-sibuk="Menyiapkan…">' + ic('file-spreadsheet') + 'Ekspor Excel (filter aktif)</button>') +
-      '<div class="grid-kpi">' + [['Total terdaftar', list.length, 'users', 'var(--gold)'], ['Perlu verifikasi', hit.Baru, 'clipboard-check', 'var(--st-baru)'], ['Diterima', hit.Diterima, 'badge-check', 'var(--st-terima)'], ['Kuota', per && per.kuota ? per.kuota : '—', 'layers', 'var(--gold)']].map(x => '<div class="kartu kpi" style="--c:' + x[3] + ';padding:14px 16px"><div class="kpi-h"><span>' + x[0] + '</span><span class="kpi-ic" style="width:34px;height:34px">' + ic(x[2], 'ic-sm') + '</span></div><div class="kpi-v"><b style="font-size:28px">' + (typeof x[1] === 'number' ? NC.angka(x[1]) : x[1]) + '</b></div></div>').join('') + '</div>' +
+      '<div class="grid-kpi">' + [['Total terdaftar', list.length, 'users', 'var(--gold)'], ['Perlu verifikasi', hit.Baru, 'clipboard-check', 'var(--st-baru)'], ['Diterima', hit.Diterima, 'badge-check', 'var(--st-terima)'], ['Kuota', per && per.kuota ? per.kuota : '-', 'layers', 'var(--gold)']].map(x => '<div class="kartu kpi" style="--c:' + x[3] + ';padding:14px 16px"><div class="kpi-h"><span>' + x[0] + '</span><span class="kpi-ic" style="width:34px;height:34px">' + ic(x[2], 'ic-sm') + '</span></div><div class="kpi-v"><b style="font-size:1.75rem">' + (typeof x[1] === 'number' ? NC.angka(x[1]) : x[1]) + '</b></div></div>').join('') + '</div>' +
       '<div class="kartu p" style="margin-bottom:14px"><div class="filter-bar" id="fBar">' +
       '<div class="field f-lebar"><label for="fQ">Cari</label><div class="row"><div class="input-ic grow">' + ic('search') + '<input class="input" id="fQ" type="search" placeholder="Nama, token, email, NISN…" value="' + esc(S.filter.q) + '"></div><button type="button" class="btn btn-outline f-toggle" id="fTgl" aria-expanded="false" aria-controls="fBar">' + ic('filter') + '<span>Filter</span><span class="pill p-gold" id="fN" hidden></span></button></div></div>' +
       '<div class="field"><label for="fPer">Periode</label><select class="select" id="fPer">' + S.periode.map(p => '<option value="' + esc(p.id) + '"' + (p.id === S.pid ? ' selected' : '') + '>' + esc(p.nama + ' · ' + p.tahun_ajaran) + '</option>').join('') + '</select></div>' +
-      '<div class="field"><label for="fSt">Status</label><select class="select" id="fSt"><option value="">Semua status</option>' + STATUS.map(s => '<option' + (s === S.filter.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label for="fSt">Status</label><select class="select" id="fSt"><option value="">Semua status</option>' + STATUS.map(s => '<option' + (s === S.filter.status ? ' selected' : '') + '>' + s + '</option>').join('') + '<option value="du"' + (S.filter.status === 'du' ? ' selected' : '') + '>Daftar ulang perlu diperiksa</option></select></div>' +
       (jalur.length ? '<div class="field"><label for="fJl">Jalur</label><select class="select" id="fJl"><option value="">Semua jalur</option>' + jalur.map(s => '<option' + (s === S.filter.jalur ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select></div>' : '') +
       '<div class="field"><label for="fDari">Dari tanggal</label><input class="input" type="date" id="fDari" value="' + esc(S.filter.dari) + '"></div><div class="field"><label for="fSmp">Sampai</label><input class="input" type="date" id="fSmp" value="' + esc(S.filter.sampai) + '"></div></div></div>' +
       '<div id="bulk"></div><div class="kartu"><div class="tbl-wrap"><table class="tbl tumpuk"><thead><tr><th style="width:40px"><input type="checkbox" id="cekSemua" aria-label="Pilih semua di halaman ini" style="width:18px;height:18px;accent-color:var(--gold)"></th><th>Token</th><th><button class="btn btn-ghost btn-sm" data-u="nama" style="padding:0;min-height:0;font-size:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit">Nama calon siswa ↕</button></th><th>Jalur / Jenjang</th><th>WhatsApp</th><th>Berkas</th><th><button class="btn btn-ghost btn-sm" data-u="tgl" style="padding:0;min-height:0;font-size:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit">Tgl daftar ↕</button></th><th><button class="btn btn-ghost btn-sm" data-u="status" style="padding:0;min-height:0;font-size:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit">Status ↕</button></th><th class="tr">Aksi</th></tr></thead><tbody id="tbPdf"></tbody></table></div><div class="paginasi" style="padding:12px 16px" id="pgPdf"></div></div>';
@@ -463,7 +465,7 @@
     $('#fSmp').onchange = e => { f.sampai = e.target.value; ulang(); };
     $('#fPer').onchange = e => { S.pid = e.target.value; S.pilih.clear(); renderShell(); A.hal.pendaftar(el); };
     $$('[data-u]', el).forEach(b => b.onclick = () => { f.urut = b.dataset.u; tabel(); });
-    $('#btnXls2').onclick = () => A.unduhExcel($('#btnXls2'), { periode_id: S.pid, status: f.status, q: f.q, dari: f.dari, sampai: f.sampai });
+    $('#btnXls2').onclick = () => A.unduhExcel($('#btnXls2'), { periode_id: S.pid, status: f.status === 'du' ? 'Diterima' : f.status, q: f.q, dari: f.dari, sampai: f.sampai });
     $('#cekSemua').onchange = e => { const ids = halamanIni().map(p => p.id); ids.forEach(id => e.target.checked ? S.pilih.add(id) : S.pilih.delete(id)); tabel(); };
     $('#tbPdf').onclick = e => {
       const cb = e.target.closest('input[data-pilih]');
@@ -484,11 +486,11 @@
     tb.innerHTML = rows.map(p => {
       const lengkap = (p.berkas || []).length;
       return '<tr class="klik' + (S.pilih.has(p.id) ? ' terpilih' : '') + '" data-id="' + esc(p.id) + '"><td class="cb"><input type="checkbox" data-pilih="' + esc(p.id) + '"' + (S.pilih.has(p.id) ? ' checked' : '') + ' aria-label="Pilih ' + esc(p.nama) + '" style="width:18px;height:18px;accent-color:var(--gold)"></td><td><span class="tag-token">' + esc(p.token) + '</span></td>' +
-        '<td class="utama"><div class="nama-sel"><span class="avatar">' + esc(NC.inisial(p.nama)) + '</span><span class="grow"><b class="trunc">' + esc(p.nama) + (p.is_dummy ? ' <span class="pill p-mut" style="font-size:10px;padding:0 6px">dummy</span>' : '') + '</b><small class="trunc" style="display:block">' + esc(p.email || A.jaw(p, 'nisn')) + '</small></span></div></td>' +
-        '<td><div><span class="fs13">' + esc(A.jaw(p, 'jalur') || '—') + '</span><div class="fs12 muted">' + esc(A.jaw(p, 'jenjang')) + '</div></div></td>' +
-        '<td>' + (p.no_wa ? '<a class="pill p-ok" href="' + NC.waLink(p.no_wa, 'Halo ' + p.nama + ', ') + '" target="_blank" rel="noopener">' + ic('message-circle', 'ic-sm') + esc(p.no_wa) + '</a>' : '—') + '</td>' +
+        '<td class="utama"><div class="nama-sel"><span class="avatar">' + esc(NC.inisial(p.nama)) + '</span><span class="grow"><b class="trunc">' + esc(p.nama) + (p.is_dummy ? ' <span class="pill p-mut" style="font-size:0.625rem;padding:0 6px">dummy</span>' : '') + '</b><small class="trunc" style="display:block">' + esc(p.email || A.jaw(p, 'nisn')) + '</small></span></div></td>' +
+        '<td><div><span class="fs13">' + esc(A.jaw(p, 'jalur') || '-') + '</span><div class="fs12 muted">' + esc(A.jaw(p, 'jenjang')) + '</div></div></td>' +
+        '<td>' + (p.no_wa ? '<a class="pill p-ok" href="' + NC.waLink(p.no_wa, 'Halo ' + p.nama + ', ') + '" target="_blank" rel="noopener">' + ic('message-circle', 'ic-sm') + esc(p.no_wa) + '</a>' : '-') + '</td>' +
         '<td><span class="pill ' + (lengkap ? 'p-ok' : 'p-err') + '">' + ic(lengkap ? 'paperclip' : 'circle-x', 'ic-sm') + lengkap + ' berkas</span></td>' +
-        '<td class="fs13" style="white-space:nowrap">' + NC.tglJam(p.tanggal_daftar) + '</td><td>' + A.pill(p.status) + '</td><td class="tr m-sembunyi"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Detail ' + esc(p.nama) + '">' + ic('eye') + '</button></td></tr>';
+        '<td class="fs13" style="white-space:nowrap">' + NC.tglJam(p.tanggal_daftar) + '</td><td><div>' + A.pill(p.status) + (p.du ? '<div class="fs12 muted">Daftar ulang: ' + esc(p.du.status) + '</div>' : p.tes ? '<div class="fs12 muted">Tes ' + NC.tglJam(p.tes.waktu) + '</div>' : '') + '</div></td><td class="tr m-sembunyi"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Detail ' + esc(p.nama) + '">' + ic('eye') + '</button></td></tr>';
     }).join('') || '<tr><td colspan="9">' + A.kosong('search', 'Tidak ada pendaftar yang cocok', 'Ubah kata kunci atau filter untuk melihat data lain.') + '</td></tr>';
     const awal = total ? (f.hal - 1) * f.per + 1 : 0;
     const tombol = [];
@@ -503,28 +505,52 @@
     const b = $('#bulk'); if (!b) return;
     const n = S.pilih.size;
     if (!n) { b.innerHTML = ''; return; }
-    b.innerHTML = '<div class="bulk"><b>' + n + ' terpilih</b><button class="btn btn-ghost btn-sm" id="bkBatal">Batal pilih</button><span class="grow"></span><select class="select" id="bkSt" style="width:auto;min-height:36px" aria-label="Status baru"><option value="">Ubah status ke…</option>' + STATUS.map(s => '<option>' + s + '</option>').join('') + '</select><label class="check fs13"><input type="checkbox" id="bkNotif" checked> Kirim notifikasi</label><button class="btn btn-gold btn-sm" id="bkTerap" data-sibuk="Menyimpan…">' + ic('check') + 'Terapkan</button><button class="btn btn-outline btn-sm" id="bkIngat">' + ic('megaphone') + 'Kirim pengingat</button></div>';
+    b.innerHTML = '<div class="bulk"><b>' + n + ' terpilih</b><button class="btn btn-ghost btn-sm" id="bkBatal">Batal pilih</button><span class="grow"></span><select class="select" id="bkSt" style="width:auto;min-height:36px" aria-label="Status baru"><option value="">Ubah status ke…</option>' + STATUS.filter(s => s !== 'Perlu Perbaikan').map(s => '<option>' + s + '</option>').join('') + '</select><label class="check fs13"><input type="checkbox" id="bkNotif" checked> Kirim notifikasi</label><button class="btn btn-gold btn-sm" id="bkTerap" data-sibuk="Menyimpan…">' + ic('check') + 'Terapkan</button><button class="btn btn-outline btn-sm" id="bkTes">' + ic('calendar-clock') + 'Atur jadwal tes</button><button class="btn btn-outline btn-sm" id="bkIngat">' + ic('megaphone') + 'Kirim pengingat</button></div>';
     $('#bkBatal').onclick = () => { S.pilih.clear(); tabel(); };
     $('#bkTerap').onclick = () => { const st = $('#bkSt').value; if (!st) { NC.toast('warn', 'Pilih status terlebih dulu'); return; } ubahStatus([...S.pilih], st, null, $('#bkNotif').checked, $('#bkTerap')); };
+    $('#bkTes').onclick = () => formTes([...S.pilih], null, () => { S.pilih.clear(); tabel(); });
     $('#bkIngat').onclick = () => {
       const d = NC.dialog({ judul: 'Kirim pengingat ke ' + n + ' pendaftar', ikon: 'megaphone', isi: '<div class="field"><label for="ingPesan">Isi pengingat</label><textarea class="textarea" id="ingPesan" rows="4">Mohon segera melengkapi berkas persyaratan sebelum batas akhir pendaftaran.</textarea><div class="help">Dikirim lewat WhatsApp & email sesuai template “Pengingat”.</div></div>', kaki: '<button class="btn btn-ghost" data-tutup>Batal</button><button class="btn btn-gold" id="ingKirim" data-sibuk="Mengirim…">' + ic('send') + 'Kirim</button>' });
       d.$('#ingKirim').onclick = () => NC.sibuk(d.$('#ingKirim'), async () => { try { const r = await NC.api('pendaftar.pengingat', { ids: [...S.pilih], pesan: d.$('#ingPesan').value }); d.tutup(); NC.toast('ok', 'Pengingat diantrekan', r.antri + ' pesan akan dikirim.'); NC.api('notif.proses', {}).catch(() => { }); } catch (e) { NC.galat(e); } });
     };
   }
 
-  /** Ubah status — optimistic UI: tampilan berubah dulu, rollback bila server gagal. */
-  async function ubahStatus(ids, status, catatan, kirim, btn) {
-    const cadangan = ids.map(id => { const p = S.pendaftar.find(x => x.id === id); return p && { p, status: p.status, catatan: p.catatan }; }).filter(Boolean);
-    cadangan.forEach(c => { c.p.status = status; if (catatan != null) c.p.catatan = catatan; c.p.diperbarui_pada = new Date().toISOString(); });
+  /** Jadwal tes untuk satu atau banyak pendaftar. */
+  function formTes(ids, tes, selesai) {
+    const d = NC.dialog({
+      judul: 'Jadwal tes, ' + ids.length + ' pendaftar', ikon: 'calendar-clock',
+      isi: '<div class="field"><label for="tsW">Tanggal & jam<span class="req" aria-hidden="true">*</span></label><input class="input" type="datetime-local" id="tsW" value="' + esc(tes ? tes.waktu : '') + '"></div><div class="field"><label for="tsL">Tempat</label><input class="input" id="tsL" maxlength="200" value="' + esc(tes ? tes.lokasi : '') + '" placeholder="Gedung SMP, ruang 7A"></div><div class="field"><label for="tsC">Catatan</label><textarea class="textarea" id="tsC" rows="2" maxlength="500" placeholder="Bawa bukti pendaftaran dan alat tulis.">' + esc(tes ? tes.catatan : '') + '</textarea></div><label class="check fs13"><input type="checkbox" id="tsK" checked><span>Kabari orang tua lewat WhatsApp dan email</span></label>',
+      kaki: (tes ? '<button class="btn btn-ghost bahaya-teks" id="tsH" data-sibuk="Menghapus…">Hapus jadwal</button>' : '') + '<button class="btn btn-ghost" data-tutup>Batal</button><button class="btn btn-gold" id="tsS" data-sibuk="Menyimpan…">' + ic('save') + 'Simpan jadwal</button>'
+    });
+    const kirim = (btn, waktu) => NC.sibuk(btn, async () => {
+      try {
+        const r = await NC.api('pendaftar.jadwal', { ids, waktu, lokasi: d.$('#tsL').value, catatan: d.$('#tsC').value, kirim: !!waktu && d.$('#tsK').checked });
+        S.pendaftar.forEach(p => { if (ids.includes(p.id)) p.tes = r.tes; });
+        d.tutup(); NC.toast('ok', waktu ? 'Jadwal tes disimpan' : 'Jadwal tes dihapus', r.antri ? r.antri + ' pesan akan dikirim.' : '');
+        if (r.antri) NC.api('notif.proses', {}).catch(() => { });
+        if (selesai) selesai();
+      } catch (e) { NC.galat(e); }
+    });
+    d.$('#tsS').onclick = () => {
+      const w = d.$('#tsW'); if (!w.value) { w.setAttribute('aria-invalid', 'true'); w.addEventListener('input', () => w.removeAttribute('aria-invalid'), { once: true }); w.focus(); NC.toast('warn', 'Tanggal dan jam wajib diisi'); return; }
+      kirim(d.$('#tsS'), w.value.slice(0, 16));
+    };
+    if (tes) d.$('#tsH').onclick = () => kirim(d.$('#tsH'), '');
+  }
+
+  /** Ubah status: optimistic UI: tampilan berubah dulu, rollback bila server gagal. */
+  async function ubahStatus(ids, status, catatan, kirim, btn, minta) {
+    const cadangan = ids.map(id => { const p = S.pendaftar.find(x => x.id === id); return p && { p, status: p.status, catatan: p.catatan, minta_berkas: p.minta_berkas }; }).filter(Boolean);
+    cadangan.forEach(c => { c.p.status = status; if (catatan != null) c.p.catatan = catatan; c.p.minta_berkas = minta || []; c.p.diperbarui_pada = new Date().toISOString(); });
     S.pilih.clear(); lencanaBaru();
     if (halSaatIni === 'pendaftar') tabel(); else if (halSaatIni === 'ringkasan') A.hal.ringkasan($('#isi'));
     const jalan = async () => {
       try {
-        const r = await NC.api('pendaftar.status', { ids, status, catatan, kirim });
+        const r = await NC.api('pendaftar.status', { ids, status, catatan, kirim, minta_berkas: minta || [] });
         NC.toast('ok', r.diperbarui + ' pendaftar → ' + status, kirim ? r.antri + ' notifikasi diantrekan' : 'Tanpa notifikasi');
         if (kirim && r.antri) NC.api('notif.proses', {}).catch(() => { });
       } catch (e) {
-        cadangan.forEach(c => { c.p.status = c.status; c.p.catatan = c.catatan; });
+        cadangan.forEach(c => { c.p.status = c.status; c.p.catatan = c.catatan; c.p.minta_berkas = c.minta_berkas; });
         if (halSaatIni === 'pendaftar') tabel();
         lencanaBaru(); NC.galat(e);
       }
@@ -540,20 +566,30 @@
     const fields = ((S.form[p.periode_id] || {}).fields) || [];
     const label = k => (fields.find(f => f.kunci === k) || {}).label || k.replace(/_/g, ' ');
     const foto = (p.berkas || []).find(b => /^image\//.test(b.mime) && b.id);
-    const ST_IK = { Baru: 'circle-dot', Diverifikasi: 'clipboard-check', Diterima: 'badge-check', Ditolak: 'circle-x', Cadangan: 'hourglass' };
-    const CATATAN = { Diterima: 'Selamat, Ananda dinyatakan DITERIMA. Informasi daftar ulang akan dikirim segera.', Diverifikasi: 'Berkas lengkap dan valid. Mohon menunggu pengumuman hasil seleksi.', Ditolak: 'Mohon maaf, pendaftaran belum dapat kami terima karena persyaratan belum terpenuhi.', Cadangan: 'Ananda masuk daftar cadangan. Kami akan menghubungi bila ada kursi tersedia.', Baru: '' };
+    const ST_IK = { Baru: 'circle-dot', 'Perlu Perbaikan': 'pencil', Diverifikasi: 'clipboard-check', Diterima: 'badge-check', Ditolak: 'circle-x', Cadangan: 'hourglass' };
+    const CATATAN = { 'Perlu Perbaikan': 'Berkas di bawah ini belum bisa kami periksa karena kurang jelas. Mohon unggah ulang.', Diterima: 'Selamat, Ananda dinyatakan DITERIMA. Langkah berikutnya tertulis di halaman cek status.', Diverifikasi: 'Berkas lengkap dan valid. Mohon menunggu pengumuman hasil seleksi.', Ditolak: 'Mohon maaf, pendaftaran belum dapat kami terima karena persyaratan belum terpenuhi.', Cadangan: 'Ananda masuk daftar cadangan. Kami akan menghubungi bila ada kursi tersedia.', Baru: '' };
+    // Berkas yang bisa diminta ulang: semua kolom berkas di formulir periode itu, ditambah yang sudah pernah diunggah
+    const berkasForm = fields.filter(f => f.tipe === 'file').map(f => [f.kunci, f.label]);
+    (p.berkas || []).forEach(b => { if (!berkasForm.some(x => x[0] === b.kunci)) berkasForm.push([b.kunci, b.label || label(b.kunci)]); });
+    const du = p.du, WD = { Menunggu: 'p-gold', Selesai: 'p-ok', Ditolak: 'p-err' };
+    const kartuTes = () => '<div class="kartu-h"><h3>' + ic('calendar-clock') + 'Jadwal tes</h3><button class="btn btn-outline btn-sm" id="dTes" type="button">' + (p.tes ? 'Ubah' : 'Atur jadwal') + '</button></div>' + (p.tes ? '<p class="fs13 mb0"><b>' + NC.tglJam(p.tes.waktu) + '</b>' + (p.tes.lokasi ? ', ' + esc(p.tes.lokasi) : '') + (p.tes.catatan ? '<br><span class="muted">' + esc(p.tes.catatan) + '</span>' : '') + '</p>' : '<p class="fs13 muted mb0">Belum dijadwalkan.</p>');
+    const kartuDu = () => p.status !== 'Diterima' && !du ? '' : '<div class="kartu p" style="margin-top:12px;background:var(--surface-2)" id="dDu"><div class="kartu-h"><h3>' + ic('wallet') + 'Daftar ulang</h3>' + (p.du ? '<span class="pill ' + (WD[p.du.status] || 'p-mut') + '">' + esc(p.du.status) + '</span>' : '<span class="pill p-mut">Belum ada kiriman</span>') + '</div>' +
+      (p.du && p.du.pada ? '<p class="fs12 muted">Diperbarui ' + NC.tglJam(p.du.pada) + '</p>' : '') + (p.du && p.du.catatan ? '<p class="fs13">' + esc(p.du.catatan) + '</p>' : '') +
+      '<div class="row wrap">' + ((p.du && p.du.berkas) || []).map((b, i) => '<button class="btn btn-outline btn-sm" type="button" data-dulihat="' + i + '">' + ic('eye') + 'Lihat bukti</button>').join('') + (!p.du || p.du.status !== 'Selesai' ? '<button class="btn btn-navy btn-sm" type="button" data-du="Selesai" data-sibuk="Menyimpan…">' + ic('circle-check') + 'Tandai selesai</button>' : '') + (p.du && p.du.status !== 'Ditolak' ? '<button class="btn btn-ghost btn-sm" type="button" data-du="Ditolak">Minta kirim ulang</button>' : '') + '</div></div>';
     const jaw = Object.keys(p.jawaban || {}).filter(k => !['nama'].includes(k));
     const d = NC.dialog({
       judul: 'Detail Calon Siswa', cls: 'drawer', ikon: 'badge-check',
-      isi: '<div class="ident"><div class="foto34" id="dFoto">' + ic('user', 'ic-lg') + '</div><div class="grow"><b style="font-size:17px;font-family:var(--font-h)">' + esc(p.nama) + '</b><div class="row wrap" style="margin:6px 0"><span class="tag-token">' + esc(p.token) + '</span>' + A.pill(p.status) + '</div><div class="fs13 muted">' + esc(A.jaw(p, 'jalur') ? 'Jalur ' + A.jaw(p, 'jalur') : '') + (A.jaw(p, 'jenjang') ? ' · ' + esc(A.jaw(p, 'jenjang')) : '') + '</div><div class="fs12 muted">Daftar ' + NC.tglJam(p.tanggal_daftar) + '</div></div></div>' +
+      isi: '<div class="ident"><div class="foto34" id="dFoto">' + ic('user', 'ic-lg') + '</div><div class="grow"><b style="font-size:1.0625rem;font-family:var(--font-h)">' + esc(p.nama) + '</b><div class="row wrap" style="margin:6px 0"><span class="tag-token">' + esc(p.token) + '</span>' + A.pill(p.status) + '</div><div class="fs13 muted">' + esc(A.jaw(p, 'jalur') ? 'Jalur ' + A.jaw(p, 'jalur') : '') + (A.jaw(p, 'jenjang') ? ' · ' + esc(A.jaw(p, 'jenjang')) : '') + '</div><div class="fs12 muted">Daftar ' + NC.tglJam(p.tanggal_daftar) + '</div></div></div>' +
         '<div class="row wrap" style="margin:12px 0">' + (p.no_wa ? '<a class="btn btn-outline btn-sm" href="' + NC.waLink(p.no_wa, 'Halo ' + p.nama + ', ') + '" target="_blank" rel="noopener">' + ic('message-circle') + 'WhatsApp</a>' : '') + (p.email ? '<a class="btn btn-outline btn-sm" href="mailto:' + esc(p.email) + '">' + ic('mail') + 'Email</a>' : '') + '</div>' +
         '<div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="f">Formulir</button><button role="tab" aria-selected="false" data-t="b">Berkas <span class="n">' + (p.berkas || []).length + '</span></button><button role="tab" aria-selected="false" data-t="n">Notifikasi</button></div>' +
         '<div data-p="f"><dl class="kv">' + jaw.map(k => '<div><dt>' + esc(label(k)) + '</dt><dd>' + esc(p.jawaban[k]) + '</dd></div>').join('') + '</dl></div>' +
         '<div data-p="b" hidden class="stack">' + ((p.berkas || []).map((b, i) => '<div class="berkas"><span class="bi ' + (/^image/.test(b.mime) ? 'img' : '') + '">' + ic(/^image/.test(b.mime) ? 'image' : 'file-text') + '</span><div class="grow"><b class="fs13 trunc" style="display:block">' + esc(b.label || label(b.kunci)) + '</b><span class="fs12 muted">' + esc(b.nama) + ' · ' + NC.ukuran(b.ukuran || 0) + '</span></div><button class="btn btn-outline btn-sm" data-lihat="' + i + '">' + ic('eye') + 'Lihat</button><button class="btn btn-ghost btn-icon btn-sm" data-unduh="' + i + '" aria-label="Unduh">' + ic('download') + '</button></div>').join('') || A.kosong('paperclip', 'Tidak ada berkas', 'Pendaftar ini belum mengunggah berkas.')) + '</div>' +
         '<div data-p="n" hidden id="dNotif"></div>' +
-        '<div class="kartu p" style="margin-top:18px;background:var(--surface-2)"><div class="kartu-h"><h3>' + ic('clipboard-check') + 'Keputusan Verifikator</h3></div><div class="pilih-status" role="radiogroup" aria-label="Status pendaftar">' + STATUS.map(s => '<label class="s-' + s + '"><input type="radio" name="dSt" value="' + s + '"' + (s === p.status ? ' checked' : '') + '><span>' + ic(ST_IK[s]) + s + '</span></label>').join('') + '</div>' +
+        '<div class="kartu p" style="margin-top:18px;background:var(--surface-2)"><div class="kartu-h"><h3>' + ic('clipboard-check') + 'Keputusan Verifikator</h3></div><div class="pilih-status" role="radiogroup" aria-label="Status pendaftar">' + STATUS.map(s => '<label class="s-' + s.split(' ')[0] + '"><input type="radio" name="dSt" value="' + s + '"' + (s === p.status ? ' checked' : '') + '><span>' + ic(ST_IK[s]) + s + '</span></label>').join('') + '</div>' +
+        '<fieldset class="minta-berkas" id="dMinta"' + (p.status === 'Perlu Perbaikan' ? '' : ' hidden') + '><legend class="lbl">Berkas yang harus diganti orang tua</legend>' + (berkasForm.map(b => '<label class="check fs13"><input type="checkbox" name="dMb" value="' + esc(b[0]) + '"' + ((p.minta_berkas || []).includes(b[0]) ? ' checked' : '') + '><span>' + esc(b[1]) + '</span></label>').join('') || '<p class="fs13 muted mb0">Formulir periode ini tidak punya kolom berkas.</p>') + '</fieldset>' +
         '<div class="field" style="margin-top:14px"><div class="row between"><label for="dCat">Catatan untuk pendaftar</label><button class="btn btn-ghost btn-sm" id="dTpl" type="button">Gunakan template</button></div><textarea class="textarea" id="dCat" rows="3" placeholder="Catatan tampil di halaman cek status & notifikasi">' + esc(p.catatan || '') + '</textarea></div>' +
         '<label class="check fs13"><input type="checkbox" id="dKirim" checked><span><b>Kirim notifikasi otomatis</b> via WhatsApp (Fonnte) & email ke orang tua.</span></label></div>' +
+        '<div class="kartu p" style="margin-top:12px;background:var(--surface-2)" id="dTesKartu">' + kartuTes() + '</div><div id="dDuBungkus">' + kartuDu() + '</div>' +
         '<div class="hapus-data"><div><b>Hapus data pendaftar ini</b><p>Untuk permintaan penghapusan data / penarikan persetujuan (UU PDP). Baris & berkas Drive dihapus.</p></div><button class="btn btn-ghost btn-sm bahaya-teks" id="dHapus" type="button" data-sibuk="Menghapus…">' + ic('trash-2') + 'Hapus data</button></div>',
       kaki: '<button class="btn btn-ghost" data-tutup>Tutup</button><button class="btn btn-gold" id="dSimpan" data-sibuk="Menyimpan…">' + ic('send') + 'Simpan & Kirim Notifikasi</button>'
     });
@@ -563,7 +599,28 @@
       const l = e.target.closest('[data-lihat]'), u = e.target.closest('[data-unduh]');
       if (l) lihatBerkas(p.berkas[+l.dataset.lihat], false);
       if (u) lihatBerkas(p.berkas[+u.dataset.unduh], true);
+      const bl = e.target.closest('[data-dulihat]'), bd = e.target.closest('[data-du]');
+      if (bl) lihatBerkas(p.du.berkas[+bl.dataset.dulihat], false);
+      if (e.target.closest('#dTes')) formTes([p.id], p.tes, () => { d.$('#dTesKartu').innerHTML = kartuTes(); if (halSaatIni === 'pendaftar') tabel(); });
+      if (bd) periksaDu(bd);
     });
+    d.el.addEventListener('change', e => { if (e.target.name === 'dSt') d.$('#dMinta').hidden = e.target.value !== 'Perlu Perbaikan'; });
+    /** Selesai langsung disimpan; penolakan meminta alasan karena alasannya dibaca orang tua. */
+    async function periksaDu(btn) {
+      const st = btn.dataset.du, simpan = async catatan => {
+        const r = await NC.api('pendaftar.daftarulang', { ids: [p.id], status: st, catatan, kirim: true });
+        p.du = Object.assign({ berkas: [] }, p.du, { status: st, catatan, pada: new Date().toISOString() });
+        d.$('#dDuBungkus').innerHTML = kartuDu(); if (halSaatIni === 'pendaftar') tabel();
+        NC.toast('ok', st === 'Selesai' ? 'Daftar ulang selesai' : 'Orang tua diminta mengirim ulang', r.antri ? r.antri + ' pesan akan dikirim.' : '');
+        if (r.antri) NC.api('notif.proses', {}).catch(() => { });
+      };
+      if (st === 'Selesai') { NC.sibuk(btn, () => simpan('').catch(NC.galat)); return; }
+      const x = NC.dialog({ judul: 'Minta kirim ulang', ikon: 'wallet', isi: '<div class="field"><label for="duC">Apa yang harus diperbaiki?<span class="req" aria-hidden="true">*</span></label><textarea class="textarea" id="duC" rows="3" maxlength="500" placeholder="Nominal di bukti transfer kurang Rp50.000."></textarea><div class="help">Dikirim ke orang tua dan tampil di halaman cek status.</div></div>', kaki: '<button class="btn btn-ghost" data-tutup>Batal</button><button class="btn btn-gold" id="duK" data-sibuk="Mengirim…">' + ic('send') + 'Kirim</button>' });
+      x.$('#duK').onclick = () => {
+        const c = x.$('#duC'); if (c.value.trim().length < 5) { c.setAttribute('aria-invalid', 'true'); c.focus(); NC.toast('warn', 'Tulis alasannya dulu'); return; }
+        NC.sibuk(x.$('#duK'), async () => { try { await simpan(c.value.trim()); x.tutup(); } catch (er) { NC.galat(er); } });
+      };
+    }
     d.$('#dKirim').onchange = e => { d.$('#dSimpan').innerHTML = ic(e.target.checked ? 'send' : 'save') + (e.target.checked ? 'Simpan & Kirim Notifikasi' : 'Simpan Perubahan'); };
     d.$('#dHapus').onclick = async () => {
       if (!await NC.konfirmasi({ judul: 'Hapus data ' + p.nama + '?', html: 'Data formulir, riwayat notifikasi, dan <b>' + (p.berkas || []).length + ' berkas</b> milik <b>' + esc(p.nama) + '</b> (' + esc(p.token) + ') akan dihapus permanen. Berkas Drive masuk Sampah (terhapus otomatis setelah 30 hari). Tindakan ini tidak dapat dibatalkan.', ok: 'Ya, hapus permanen', bahaya: true })) return;
@@ -579,8 +636,9 @@
     };
     d.$('#dTpl').onclick = () => { const s = (d.el.querySelector('[name=dSt]:checked') || {}).value; d.$('#dCat').value = CATATAN[s] || ''; };
     d.$('#dSimpan').onclick = () => {
-      const s = d.el.querySelector('[name=dSt]:checked').value;
-      NC.sibuk(d.$('#dSimpan'), async () => { d.tutup(); await ubahStatus([p.id], s, d.$('#dCat').value, d.$('#dKirim').checked); });
+      const s = d.el.querySelector('[name=dSt]:checked').value, minta = $$('[name=dMb]:checked', d.el).map(x => x.value);
+      if (s === 'Perlu Perbaikan' && !minta.length) { const c = d.el.querySelector('[name=dMb]'); if (c) c.focus(); NC.toast('warn', 'Pilih berkas yang harus diganti'); return; }
+      NC.sibuk(d.$('#dSimpan'), async () => { d.tutup(); await ubahStatus([p.id], s, d.$('#dCat').value, d.$('#dKirim').checked, null, s === 'Perlu Perbaikan' ? minta : []); });
     };
     function notifPendaftar() {
       const l = (S.log || []).filter(x => x.pendaftar_id === p.id);
@@ -593,11 +651,11 @@
     if (!b.id && !NC.demo) { NC.toast('info', 'Berkas contoh', 'Data dummy tidak memiliki berkas asli.'); return; }
     const t = NC.toast; let r;
     try { r = await NC.api('berkas.ambil', { id: b.id || 'demo' }); } catch (e) { NC.galat(e); return; }
-    if (unduh) { NC.unduhB64(r.b64, r.mime, b.nama || r.nama); t('ok', 'Berkas diunduh'); return; }
+    if (unduh) { try { await NC.unduhB64(r.b64, r.mime, b.nama || r.nama); t('ok', 'Berkas diunduh'); } catch (e) { NC.galat(e); } return; }
     const src = 'data:' + r.mime + ';base64,' + r.b64;
     const isi = /^image\//.test(r.mime) ? '<img src="' + src + '" alt="' + esc(b.label || b.nama) + '">' : r.mime === 'application/pdf' ? '<iframe title="' + esc(b.nama) + '" src="' + src + '"></iframe>' : '<p>Pratinjau tidak tersedia untuk jenis berkas ini.</p>';
     const d = NC.dialog({ judul: b.label || b.nama, cls: 'lebar pratinjau-berkas', ikon: 'file-text', isi, kaki: '<button class="btn btn-ghost" data-tutup>Tutup</button><button class="btn btn-gold" id="pbUnduh">' + ic('download') + 'Unduh</button>' });
-    d.$('#pbUnduh').onclick = () => NC.unduhB64(r.b64, r.mime, b.nama || r.nama);
+    d.$('#pbUnduh').onclick = async () => { try { await NC.unduhB64(r.b64, r.mime, b.nama || r.nama); } catch (e) { NC.galat(e); } };
   }
 
   // ------------------------------------------------------------------

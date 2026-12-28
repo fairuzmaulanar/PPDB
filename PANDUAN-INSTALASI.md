@@ -1,4 +1,4 @@
-# Panduan Instalasi — NC Hub: Profil Sekolah & PPDB
+# Panduan Instalasi NC Hub: Profil Sekolah & PPDB
 
 Panduan ini untuk pemula. Ikuti urutannya. Waktu total sekitar 45–60 menit.
 
@@ -9,13 +9,13 @@ Aplikasi terdiri dari dua bagian:
 | **Backend** | 9 berkas `.gs` + `appsscript.json` | Google Apps Script (akun Google sekolah) |
 | **Frontend** | Folder `ppdb-hub` (isi ZIP) | Vercel atau GitHub Pages (gratis) |
 
-> 🔄 **Sudah memasang versi sebelumnya?** Langsung ke bagian [Pembaruan ke v1.4](#pembaruan-ke-v14--foto-contoh-sesuai-isi). Jika versi Anda lebih lama, kerjakan juga [v1.3](#pembaruan-ke-v13--beranda-sekolah-lengkap) dan [v1.2](#pembaruan-ke-v12--keamanan--go-live).
+> 🔄 **Sudah memasang versi sebelumnya?** Langsung ke bagian [Pembaruan ke v1.6](#pembaruan-ke-v16-alur-lengkap-orang-tua-pratinjau-tautan-dan-penjagaan-data). Dari v1.3 ke atas cukup kerjakan bagian itu saja. Dari versi sebelum v1.2, baca dulu [v1.2](#pembaruan-ke-v12-keamanan--go-live).
 
 > 💡 **Ingin mencoba dulu tanpa server?** Ekstrak ZIP, lalu buka `index.html` dengan ekstensi Live Server atau unggah ke GitHub Pages tanpa mengisi `GAS_URL`. Aplikasi otomatis berjalan dalam **Mode Demo** (data contoh di browser). Dashboard: `admin.html` → pilih "Masuk sebagai Superadmin".
 
 ---
 
-## Tahap 1 — Pasang Backend di Google Apps Script
+## Tahap 1: Pasang Backend di Google Apps Script
 
 ### 1.1 Buat proyek
 1. Buka **https://script.google.com** dengan akun Google sekolah (akun ini menjadi **Superadmin pertama**).
@@ -53,7 +53,7 @@ Yang dibuat otomatis: 17 sheet berheader, data dummy (`is_dummy=TRUE`), 6 templa
 
 ---
 
-## Tahap 2 — Siapkan Login Google (OAuth 2.0)
+## Tahap 2: Siapkan Login Google (OAuth 2.0)
 
 Login dashboard memakai tombol "Masuk dengan Google". Anda perlu satu **Client ID**.
 
@@ -69,14 +69,14 @@ Login dashboard memakai tombol "Masuk dengan Google". Anda perlu satu **Client I
 4. Kembali ke Apps Script → **⚙️ Setelan proyek → Properti skrip → Tambahkan properti skrip**:
    - Properti: `GOOGLE_CLIENT_ID` · Nilai: *Client ID tadi* → **Simpan**.
 
-> Client ID memang bersifat publik (Kelas B) — aman dikirim ke browser. **Rahasia** (token Fonnte, sandi darurat, secret sesi) **hanya** ada di Script Properties dan tidak pernah dikirim ke browser.
+> Client ID memang bersifat publik (Kelas B), jadi aman dikirim ke browser. **Rahasia** (token Fonnte, sandi darurat, secret sesi) **hanya** ada di Script Properties dan tidak pernah dikirim ke browser.
 
 ---
 
-## Tahap 3 — Pasang Frontend di GitHub Pages
+## Tahap 3: Pasang Frontend di GitHub Pages
 
 ### 3.1 Isi alamat backend (sebelum upload!)
-1. Ekstrak `ppdb-hub-frontend.zip`. Hasilnya folder **`ppdb-hub`** — di dalamnya langsung ada `index.html`, `admin.html`, folder `css/`, `js/`, `icons/`.
+1. Ekstrak `ppdb-hub-frontend.zip`. Hasilnya folder **`ppdb-hub`**. Di dalamnya langsung ada `index.html`, `admin.html`, folder `css/`, `js/`, `fonts/`, `icons/`.
 2. Buka **`ppdb-hub/js/config.js`** dengan Notepad, isi URL `/exec` dari Tahap 1.4:
    ```js
    const GAS_URL = 'https://script.google.com/macros/s/AKfy.../exec';
@@ -112,7 +112,7 @@ git branch -M main
 git remote add origin https://github.com/USERNAME/ppdb-sekolah.git
 git push -u origin main
 ```
-- Saat diminta **Password**, tempel **Personal Access Token** (bukan sandi GitHub). Layar memang **tidak menampilkan apa pun** saat menempel — itu normal, tekan Enter.
+- Saat diminta **Password**, tempel **Personal Access Token** (bukan sandi GitHub). Layar memang **tidak menampilkan apa pun** saat menempel: itu normal, tekan Enter.
 - Membuat token: https://github.com/settings/tokens → **Generate new token (classic)** → centang **repo** → Generate → salin `ghp_...`.
 - Sukses bila muncul `Writing objects: 100%` dan `* [new branch] main -> main`.
 
@@ -134,7 +134,7 @@ Jika halaman masih versi lama: **Ctrl+Shift+R** atau buka jendela Incognito.
 
 ---
 
-## Tahap 4 — Konfigurasi di Dashboard
+## Tahap 4: Konfigurasi di Dashboard
 
 1. Buka `admin.html` → **Masuk dengan Google** (akun yang menjalankan setup).
 2. **Notifikasi** → tempel **token Fonnte** (dari https://md.fonnte.com → Device → Token) → Simpan → **Uji Kirim WhatsApp** & **Uji Kirim Email**.
@@ -147,7 +147,8 @@ Jika halaman masih versi lama: **Ctrl+Shift+R** atau buka jendela Incognito.
 8. **Go-Live** → buka halaman ini dan bereskan semua tanda **merah**, lalu sebanyak mungkin tanda **kuning** (lihat bagian berikut).
 
 ### Checklist go-live
-Menu **Go-Live** di dashboard memeriksa semuanya secara otomatis (13 butir). Yang perlu Anda kerjakan:
+Menu **Go-Live** di dashboard memeriksa semuanya secara otomatis (15 butir). Yang perlu Anda kerjakan:
+- [ ] Kontak sekolah (alamat, telepon, email, WhatsApp) sudah diisi.
 - [ ] Konten asli sudah dimasukkan; **Setelan → Zona Berbahaya → Hapus Semua Data Dummy**.
 - [ ] Periode & formulir PPDB sudah benar (uji isi formulir dari HP).
 - [ ] Uji kirim WA & email berhasil.
@@ -161,7 +162,97 @@ Menu **Go-Live** di dashboard memeriksa semuanya secara otomatis (13 butir). Yan
 
 ---
 
-## Pembaruan ke v1.4 — Foto Contoh Sesuai Isi
+## Pembaruan ke v1.6: Alur Lengkap Orang Tua, Pratinjau Tautan, dan Penjagaan Data
+
+Bisa langsung dari v1.3, v1.4, atau v1.5. Kerjakan **backend dulu, baru frontend**. Data, foto, dan setelan sekolah tidak hilang.
+
+### Langkah 1: Backend (Apps Script)
+1. Buka proyek Apps Script yang sudah ada. **Jangan buat proyek baru.**
+2. Ganti seluruh isi 9 berkas `.gs` (`Kode`, `Auth`, `Publik`, `Admin`, `Notifikasi`, `Keamanan`, `Migrasi`, `Setup`, `Seed`) dengan isi yang baru. `appsscript.json` tidak berubah sejak v1.0.
+3. Klik **Deploy → Kelola deployment → ikon pensil → Versi: Versi baru → Deploy**. Alamat `/exec` tetap sama.
+4. Tidak perlu menjalankan setup lagi. Kolom dan templat pesan baru dibuat sendiri saat situs pertama kali dibuka.
+
+### Langkah 2: Frontend (GitHub, lalu Vercel otomatis)
+1. Ekstrak `ppdb-hub-v1.6-pembaruan.zip`, salin **semua** isinya ke folder proyek, pilih **Replace**. Folder baru: `api/` dan `fonts/`. Berkas baru: `404.html` dan `.vercelignore`.
+2. `js/config.js` tidak ada di paket, jadi alamat server Anda tidak tertimpa.
+3. Jalankan `git add .`, `git commit -m "v1.6"`, `git push`. Vercel memperbarui situs dalam 1 sampai 2 menit.
+4. Buka `alamat-situs/api/sehat`. Tulisan `"sehat":true` berarti situs dan server sudah tersambung.
+
+Kalau situs bermasalah setelah pembaruan: di Vercel buka **Deployments**, pilih yang sebelumnya, lalu **Instant Rollback**.
+
+### Yang berubah
+
+| Bagian | Sebelumnya | Sekarang |
+|---|---|---|
+| Cek status | Email siapa pun bisa membuka token, status, dan catatan | Hanya token. Lupa token: dikirim ke email terdaftar |
+| Berkas salah | Orang tua mendaftar ulang dari awal | Status **Perlu Perbaikan**: panitia memilih berkas, orang tua mengunggah penggantinya |
+| Bukti pendaftaran | Hanya token | PDF satu halaman dengan QR |
+| Jadwal tes | Tidak ada | Diatur per pendaftar atau banyak sekaligus, dikabarkan lewat WhatsApp dan email |
+| Daftar ulang | Tidak ada | Batas, biaya, rekening, dan unggah bukti bayar. **Mati sampai Anda nyalakan** |
+| Tautan berita | `/#/berita/...` tanpa gambar di WhatsApp | `/berita/...` dengan judul dan gambar. Tautan lama tetap terbuka |
+| Google | Seluruh situs terbaca satu halaman | Tiap berita punya alamat sendiri, ada `sitemap.xml` |
+| Isi beranda | Menunggu server Google di kunjungan pertama | Salinan terakhir disimpan di Vercel |
+| Data yang tidak diterima | Harus dihapus manual | Bisa dihapus otomatis sesuai masa simpan. **Mati sampai Anda nyalakan** |
+| Penghapusan data | Masih tersisa di salinan cadangan | Salinan cadangan ikut dibersihkan malam harinya |
+| Pendaftaran gagal | Tidak ada yang tahu | Superadmin mendapat email |
+
+### Setelan yang perlu Anda putuskan
+1. **PPDB → ikon pensil pada gelombang → Daftar ulang**: nyalakan bila sekolah memakainya, lalu isi batas, biaya, rekening, dan petunjuk.
+2. **Go-Live → Kebijakan Privasi → Hapus otomatis tiap malam**: nyalakan setelah masa simpannya disetujui sekolah. Yang terhapus: data dan berkas pendaftar yang **tidak** diterima.
+3. **Notifikasi → Editor Template**: ada dua templat baru, Jadwal Tes dan Daftar Ulang.
+
+### Pemantauan (opsional)
+Daftarkan `alamat-situs/api/sehat` di layanan pemantau seperti UptimeRobot. Layanan itu mengirim email kalau server tidak menjawab.
+
+### Cadangan di akun Google kedua (opsional, disarankan)
+Cadangan harian ada di akun yang sama dengan data aslinya. Kalau akun itu terkunci, keduanya hilang. Berkas `CadanganAkunKedua.gs` menyalin database dan berkas pendaftar ke akun Google lain setiap malam. Cara memasangnya tertulis di bagian atas berkas itu. Akun kedua ikut menyimpan data anak, jadi pakai akun milik sekolah dan batasi siapa yang bisa membukanya.
+
+### Alamat resmi sekolah (opsional)
+Di Vercel buka **Settings → Domains**, tambahkan alamat sekolah (misalnya `ppdb.nama-sekolah.sch.id`), lalu ikuti petunjuk DNS-nya. Setelah aktif, isi alamat itu di **Setelan → URL situs**, dan tambahkan juga di Google Cloud (Authorized JavaScript origins) dan Cloudflare Turnstile bila dipakai.
+
+---
+
+## Pembaruan ke v1.5: Tampilan Baru dan Isi Contoh Berlabel
+
+**Yang berubah di situs**
+
+| Dulu | Sekarang |
+|---|---|
+| Testimoni, nama guru, prestasi, berita, dan angka karangan tampil seperti fakta | Tidak tampil sampai Anda isi. Bagian yang masih contoh diberi label **Isi contoh** |
+| Nomor WhatsApp dan akun medsos contoh bisa diklik | Tidak tampil sampai diisi |
+| Foto utama berganti sendiri | Pengunjung yang menggantinya lewat tombol |
+| Beranda sangat panjang di HP | Lebih pendek. Guru, fasilitas, kegiatan, prestasi, berita, dan ekskul punya halaman sendiri |
+| Judul kosong saat data belum datang | Kerangka muat, lalu pesan yang jelas dan tombol **Muat ulang** bila server gagal |
+
+**Cara memperbarui** (frontend dulu, lalu backend):
+1. **Frontend:** salin isi paket `ppdb-hub-v1.5-pembaruan` ke folder proyek, pilih **Replace**, lalu `git add .`, `git commit -m "v1.5"`, dan `git push`. `js/config.js` tidak ada di paket, jadi `GAS_URL` Anda aman.
+2. **Backend:** ganti isi **sembilan** berkas `.gs` (`Kode`, `Auth`, `Publik`, `Admin`, `Notifikasi`, `Keamanan`, `Migrasi`, `Setup`, `Seed`), lalu **Deploy → Kelola deployment → Edit → Versi baru → Deploy**.
+3. Buka situs dan tekan **Ctrl+Shift+R** (di HP: muat ulang 2 kali). Pembersihan isi contoh berjalan sendiri pada kunjungan pertama.
+
+**Yang terjadi pada data Anda**
+- Isi yang sudah Anda ubah **tetap ada** dan dianggap data sekolah.
+- Isi contoh lama yang belum diubah diganti teks petunjuk, disembunyikan, atau dikosongkan. Tidak ada baris yang dihapus.
+- Pendaftar, periode, formulir, dan akun tidak disentuh.
+
+> ⚠️ **Kesalahan lama yang diperbaiki.** Sebelum v1.5, baris contoh yang sudah Anda ubah masih bertanda dummy, sehingga **Hapus Semua Data Dummy** ikut menghapusnya. Jangan tekan tombol itu sebelum backend v1.5 terpasang.
+
+**Urutan mengisi yang disarankan:** Konten → Kontak, Setelan → Identitas, Konten → Biaya, Konten → Guru, lalu prestasi dan berita. Setiap baris contoh yang Anda ubah langsung tampil sebagai data sekolah.
+
+**Sudah memakai v1.5? Naik ke v1.5.2** (28 Desember 2026): cukup langkah 1 di atas. Salin seluruh isi paket termasuk folder baru **`fonts/`** dan `vercel.json`, lalu push. Berkas `.gs` tidak berubah, jadi langkah 2 dilewati.
+
+| Diperbaiki di v1.5.2 | Akibatnya bagi pemakai |
+|---|---|
+| Ketikan di jendela dashboard hilang saat menekan area luar jendela | Muncul pertanyaan "Perubahan belum disimpan" dengan pilihan Buang atau Lanjut mengisi |
+| Pesan "wajib diisi" dan pesan gagal tertutup jendela | Pesan tampil di dalam jendela, kolom yang kurang ditandai |
+| Ukuran huruf tidak ikut setelan pengunjung | Orang tua yang memperbesar huruf di browser melihat huruf yang lebih besar |
+| Isian otomatis browser bisa mengisi nama atau email orang tua ke kolom anak | Isian otomatis hanya aktif di kolom orang tua dan alamat |
+| Huruf diambil dari server Google | Huruf ada di folder `fonts/` situs sendiri |
+
+**Perlu menunjukkan situs penuh saat rapat?** Setelan → **Isi Contoh di Situs** → nyalakan. Semua contoh tampil dengan label. Matikan lagi sebelum situs diumumkan; Go-Live menandainya merah selama masih menyala.
+
+---
+
+## Pembaruan ke v1.4: Foto Contoh Sesuai Isi (v1.4.1)
 
 Gambar acak lama (sepatu, hewan, pemandangan) diganti **40 foto yang sesuai isi tiap bagian**. Sebagian besar adalah foto sekolah Indonesia: siswa berseragam merah-putih, upacara bendera, kelas berbatik, dan Museum Nasional.
 
@@ -185,18 +276,22 @@ Foto diambil dari **Unsplash** (lisensi Unsplash: bebas dipakai, termasuk untuk 
 
 **Cara memperbarui** (frontend dulu, lalu backend):
 1. **Frontend:** salin isi paket `ppdb-hub-v1.4-pembaruan` ke folder proyek → **Replace** → `git add .` → `git commit -m "v1.4 foto"` → `git push`. File `vercel.json` ikut diperbarui karena izin gambar dari `images.unsplash.com` harus ditambahkan. `js/config.js` tidak ikut di paket.
-2. **Backend:** ganti isi `Kode`, `Admin`, `Keamanan`, dan `Seed` → **Deploy → Kelola deployment → Edit → Versi baru**.
-3. **Buka dashboard sekali.** Foto contoh diperbarui otomatis, satu kali saja, dengan aturan aman:
-   - Gambar acak lama (file di folder `_dummy` atau tautan picsum) **diganti**.
+2. **Backend:** ganti isi `Kode`, `Admin`, `Keamanan`, `Publik`, dan `Seed` → **Deploy → Kelola deployment → Edit → Versi baru**.
+3. **Selesai.** Sejak v1.4.1, pembaruan berjalan sendiri pada kunjungan pertama ke situs, jadi dashboard tidak perlu dibuka dulu. Muat ulang situs dengan **Ctrl+Shift+R**. Foto contoh dipasang satu kali, dengan aturan aman:
+   - Gambar acak lama **diganti**. Gambar ini dikenali dari folder `_dummy`, nama file `nc-….jpg`, atau tautan picsum.
    - Baris contoh yang belum berfoto (jenjang, guru, fasilitas) **diisi**, tetapi hanya jika teksnya belum Anda ubah. Contoh: guru yang namanya sudah diganti ke guru asli tidak diberi foto stok.
    - **Foto yang Anda unggah sendiri tidak pernah disentuh.**
    - Jika data dummy sudah dihapus, tidak ada yang ditambahkan.
+
+> **Sudah memasang v1.4.0 tetapi foto belum berubah?** Cukup ganti `Kode`, `Keamanan`, dan `Publik` dengan versi 1.4.1, lalu buat **Versi baru**. Frontend tidak perlu diubah. Bila setelah itu foto masih sama, buka editor Apps Script, pilih fungsi **`perbaruiFotoContoh`**, lalu klik **▶ Jalankan**. Log eksekusi menampilkan jumlah foto yang dipasang.
+
+v1.4.1 juga memperbaiki bug v1.3: perubahan di **Guru, Jenjang, Testimoni, Ekskul, Agenda, FAQ, dan Mitra** sebelumnya baru tampil di situs setelah sampai 6 jam. Sekarang perubahan langsung tampil.
 
 **Tips foto asli:** foto mendatar (landscape) minimal lebar 1600 px untuk hero, berita, dan kegiatan. Untuk guru, foto persegi dengan wajah di tengah. Untuk kepala sekolah, foto potret 4:5. Mintalah izin orang tua sebelum menampilkan wajah siswa.
 
 ---
 
-## Pembaruan ke v1.3 — Beranda Sekolah Lengkap
+## Pembaruan ke v1.3: Beranda Sekolah Lengkap
 
 Beranda kini tersusun seperti website sekolah sungguhan:
 
@@ -232,19 +327,19 @@ Seksi yang kosong otomatis disembunyikan beserta tautan menunya. Tema **terang**
 
 ---
 
-## Pembaruan ke v1.2 — Keamanan & Go-Live
+## Pembaruan ke v1.2: Keamanan & Go-Live
 
 Versi ini menambah: persetujuan & halaman **Kebijakan Privasi** (UU PDP), **CAPTCHA** + honeypot anti-bot, **header keamanan** (CSP) untuk Vercel, **cadangan database harian**, menu **Go-Live** (daftar periksa otomatis), **uji beban**, dan tombol **hapus data pendaftar** atas permintaan. Data lama tidak diubah.
 
 > ⚠️ **Urutan penting:** perbarui **frontend dulu (A)**, baru **backend (B)**, sebaiknya di luar jam pendaftaran. Backend baru mewajibkan centang persetujuan; frontend lama belum punya centang itu.
 
-**A. Frontend (Vercel / GitHub)** — kerjakan lebih dulu
+**A. Frontend (Vercel / GitHub)**, kerjakan lebih dulu
 1. Salin isi paket pembaruan ke folder proyek Anda dan pilih **Replace**. Paket berisi `index.html`, `admin.html`, `sw.js`, `vercel.json` **(baru)**, `css/…`, dan `js/…` termasuk `js/tema-awal.js` **(baru)**.
-2. **Jangan menimpa `js/config.js`** (berisi `GAS_URL` Anda — memang tidak ada di paket).
+2. **Jangan menimpa `js/config.js`** (berisi `GAS_URL` Anda; memang tidak ada di paket).
 3. `git add .` → `git commit -m "v1.2 keamanan"` → `git push`. Vercel men-deploy otomatis ±1 menit.
 4. Buka situs, tekan **Ctrl+Shift+R** (atau muat ulang 2× di HP).
 
-**B. Backend (Apps Script)** — sesudah frontend — sekitar 5 menit
+**B. Backend (Apps Script)**, sesudah frontend, sekitar 5 menit
 1. Buka proyek Apps Script Anda. Ganti isi berkas berikut dengan versi baru: `Kode`, `Auth`, `Publik`, `Admin`, `Setup`.
 2. Klik **＋ → Skrip**, beri nama `Keamanan`, tempel isi `Keamanan.gs`.
 3. `Notifikasi`, `Migrasi`, `Seed`, dan `appsscript.json` **tidak berubah**.
@@ -256,13 +351,13 @@ Versi ini menambah: persetujuan & halaman **Kebijakan Privasi** (UU PDP), **CAPT
 ---
 
 ## Mengaktifkan CAPTCHA (Cloudflare Turnstile)
-Gratis, tanpa teka-teki gambar — pengunjung biasanya cukup menunggu centang hijau.
+Gratis dan tanpa teka-teki gambar. Pengunjung biasanya cukup menunggu centang hijau.
 1. Daftar/masuk di **https://dash.cloudflare.com** → menu **Turnstile** → **Add widget**.
 2. **Widget name**: `PPDB Sekolah`. **Hostname**: domain situs Anda, misalnya `ppdbsekolah-kohl.vercel.app` (tanpa `https://`). Bila punya domain sendiri, tambahkan juga.
 3. **Widget mode**: *Managed* → **Create**.
 4. Salin **Site Key** dan **Secret Key**.
 5. Dashboard → **Go-Live → CAPTCHA Anti-Bot** → tempel kedua kunci → **Simpan CAPTCHA**. Status berubah **Aktif**.
-6. Uji: buka formulir pendaftaran di HP sampai langkah *Tinjau & Kirim* — kotak verifikasi Cloudflare muncul di atas tombol kirim.
+6. Uji: buka formulir pendaftaran di HP sampai langkah *Periksa lalu kirim*. Kotak verifikasi Cloudflare muncul di atas tombol kirim.
 
 > Secret Key disimpan di Script Properties (`TURNSTILE_SECRET`) dan tidak pernah dikirim ke browser. Tanpa CAPTCHA pun formulir tetap dilindungi *honeypot* (kolom jebakan tersembunyi), batas waktu pengisian minimum, dan batas laju per perangkat.
 
@@ -341,7 +436,11 @@ Alternatif dari editor: jalankan `migrasiManual('ID_SPREADSHEET_LAMA', true)` un
 
 | Gejala | Penyebab & solusi |
 |---|---|
+| Setelah v1.5 bagian guru, prestasi, biaya, atau berita hilang | Bagian itu masih berisi contoh. Isi dengan data sekolah di **Konten**, atau nyalakan **Setelan → Isi Contoh di Situs** untuk presentasi. |
+| Tombol WhatsApp dan Jadwalkan kunjungan tidak ada | Nomor WhatsApp belum diisi di **Setelan** atau **Konten → Kontak**. |
 | Situs menampilkan **Mode Demo** | `GAS_URL` di `js/config.js` belum diisi/salah. Isi URL `/exec`, lalu push ulang. |
+| Foto masih gambar acak lama setelah pembaruan | Pastikan backend sudah **Versi baru** (v1.4.1). Muat ulang situs dengan Ctrl+Shift+R. Bila masih sama, jalankan fungsi `perbaruiFotoContoh` di editor Apps Script. |
+| Foto tidak muncul sama sekali (kotak biru polos) di Vercel | `vercel.json` belum versi 1.4: izin `images.unsplash.com` belum ada. Salin `vercel.json` dari paket, lalu push ulang. |
 | "Tidak dapat terhubung ke server" | Deployment belum **Siapa saja**, atau URL salah. Buka URL `/exec?action=ping` di browser: harus muncul `{"success":true,...}`. |
 | Perubahan `.gs` tidak berlaku | Lakukan **Kelola deployment → Edit → Versi baru**. |
 | Tombol Google tidak muncul / error `origin_mismatch` | Tambahkan `https://USERNAME.github.io` di *Authorized JavaScript origins*, tunggu ±5 menit. |

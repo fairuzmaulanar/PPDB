@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <!-- Latar bawaan bila sekolah belum mengunggah foto utama. Tiga bidang = warna seragam SD, SMP, SMA. -->
+  <rect width="1920" height="1080" fill="#14283F"/>
+  <path d="M1180 1080V620h250v460z" fill="#A4262C"/>
+  <path d="M1430 1080V430h250v650z" fill="#2B5C9E"/>
+  <path d="M1680 1080V240h240v840z" fill="#5A6472"/>
+</svg>
